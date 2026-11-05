@@ -442,17 +442,18 @@ as separate ones (which it SHOULD NOT; `conformance.md`).
 Resizing a part changes how much of the pattern plays; it never changes the pattern. Parts may
 overlap on a track; all of them play, and their sound sums.
 
-**A part's fades** are a gain over what its audio pieces sound, multiplied with their own gain
-and fades; notes that sound an instrument are not faded. Where a part's fade-in and fade-out
-overlap, as they may in a short part, their gains multiply too. A fade-in rises from silence `outside` ticks before
-the part's start to full `length − outside` ticks after it; a fade-out falls from full
-`length − outside` ticks before the part's end to silence `outside` ticks after it; each `shape`
-as a piece's fade. **Over a fade's `outside` ticks the part sounds past its edge**: each audio
-piece the edge cuts or ends at plays on through it in its file, as far as the file's frames go
-(a handle), as a piece's own fade's `outside` does, so two parts butted at a cut, on one track or
-on two, crossfade. A looped part
-fades at its own start and end, never at each repetition. `0 ≤ outside ≤ length`, and a fade's
-inside, `length − outside`, fits in the part.
+**A part's fades** are a gain over what its audio pieces sound, multiplied with their own gain and
+fades; notes that sound an instrument are not faded. Where a part's fade-in and fade-out overlap, as
+they may in a short part, their gains multiply too. A fade-in rises from silence `outside` ticks
+before the part's start to full `length − outside` ticks after it; a fade-out falls from full
+`length − outside` ticks before the part's end to silence `outside` ticks after it; each `shape` as
+a piece's fade. **Over a fade's `outside` ticks the part sounds past its edge**, in its audio
+pieces' files as far as their frames go (a handle), as a piece's own fade's `outside` does: over a
+fade-in's, each audio piece the part's start cuts or starts at sounds from that many ticks before
+the start, the frames before it in its file; over a fade-out's, each audio piece the part's end cuts
+or ends at plays on past the end. So two parts butted at a cut, on one track or on two, crossfade. A
+looped part fades at its own start and end, never at each repetition. `0 ≤ outside ≤ length`, and a
+fade's inside, `length − outside`, fits in the part.
 
 > Example: at 120 bpm and `ppq` 960, a part from tick 0 to 3840 (two seconds) with
 > `fade_out: {length: 1920, outside: 960}` falls from full at tick 2880 (1.5 s) to silence at tick
@@ -789,7 +790,8 @@ tick the part plays (all within `from` to `to`): it places the render as an audi
 `map: [{frame: 0, tick: from}]` with the render's `bpm`, and plays the frames of the ticks the
 part plays, stretched to the project's tempo with the pitch kept; a loop goes from its `end`
 straight on at its `start`. **A part with a fade** is played from a pattern render only when its
-pattern holds no note that sounds an instrument, the render then holding the ticks its fades'
+pattern holds no note that sounds an instrument and the render holds no device (`devices: []`, so
+nothing processed the audio a fade would come before), the render then holding the ticks its fades'
 `outside`s reach too, and its fades a gain over the render as over a piece (6.6); a render mixes
 the instrument's notes with the audio, and a part's fades fade its audio alone.
 
