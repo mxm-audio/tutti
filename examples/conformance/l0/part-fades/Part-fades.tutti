@@ -47,7 +47,8 @@
       ],
       "parts": [
         {"id": "prt_01K742SGFZB9D00000000000FZ", "pattern": "pat_01K742SGFYB9D00000000000FY", "at": 0, "length": 3840, "fade_in": {"length": 1920}, "fade_out": {"length": 1920, "outside": 960}},
-        {"id": "prt_01K742SGG2B9D00000000000G2", "pattern": "pat_01K742SGG1B9D00000000000G1", "at": 3840, "length": 1920, "offset": 1920, "fade_in": {"length": 1920, "outside": 960}}
+        {"id": "prt_01K742SGG2B9D00000000000G2", "pattern": "pat_01K742SGG1B9D00000000000G1", "at": 3840, "length": 1920, "offset": 1920, "fade_in": {"length": 1920, "outside": 960}},
+        {"id": "prt_01K742SGG3B9D00000000000G3", "pattern": "pat_01K742SGFYB9D00000000000FY", "at": 6720, "length": 1920, "fade_in": {"length": 1920}, "fade_out": {"length": 1920}}
       ]
     }
   ]

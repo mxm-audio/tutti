@@ -1565,6 +1565,17 @@ mod tests {
             "{:?}",
             errors(&huge)
         );
+        let past = doc(&format!(
+            r#", "tracks": [{{"id": "a", "patterns": [{{"id": "pa", "length": 3840}}],
+                "parts": [{{"id": "p1", "pattern": "pa", "at": 0, "length": 3840,
+                  "fade_out": {{"length": {0}, "outside": {0}}}}}]}}]"#,
+            TICK_MAX + 1
+        ));
+        assert!(
+            errors(&past).contains(&"/tracks/0/parts/0/fade_out/outside".to_owned()),
+            "{:?}",
+            errors(&past)
+        );
         assert!(
             crate::features::features(&d)
                 .iter()

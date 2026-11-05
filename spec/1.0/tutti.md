@@ -462,7 +462,8 @@ inside, `length − outside`, fits in the part.
 
 **A note sounds for as long as its part lasts.** A part sounds each note of its pattern for the
 note's whole `length`, also past the pattern's own `length`, and ends a note still sounding when
-the part ends, at the part's end. So a part made longer than its pattern lets the pattern's last
+the part ends, at the part's end, but for an audio piece its fade-out's `outside` plays on past it
+(below). So a part made longer than its pattern lets the pattern's last
 note ring on, and a part made shorter cuts it. Worked example: a pattern two beats long holds a
 note at beat 1 lasting two beats; a part of 2.5 beats plays it from beat 1 to 2.5, a part of four
 beats from beat 1 to 3 (`conformance/l0/part-end`).

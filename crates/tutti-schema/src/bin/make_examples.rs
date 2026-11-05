@@ -2722,6 +2722,12 @@ fn part_fades(ids: &mut Ids) -> Fixture {
     butted.offset = SECOND;
     butted.fade_in = Some(fade(SECOND, SECOND / 2, "linear"));
     t.parts.push(butted);
+    // A third, a second long from 3.5 s, playing the first tone, faded in and out over all of it:
+    // the two fades overlap, and their gains multiply.
+    let mut short = part(ids, &pat_id, 7 * SECOND / 2, SECOND);
+    short.fade_in = Some(fade(SECOND, 0, "linear"));
+    short.fade_out = Some(fade(SECOND, 0, "linear"));
+    t.parts.push(short);
     // A tone under a linear gain from `a` to `b`: its RMS, the mean of the gain's square; two
     // tones of different pitch sum in power.
     let one = centred(0.5);
@@ -2760,13 +2766,17 @@ fn part_fades(ids: &mut Ids) -> Fixture {
             heard(&t, 2.6, 2.9, one, one),
             json!({"path": "after the crossfade: the second part alone, full"}),
         ),
+        join(
+            heard(&t, 3.5, 4.5, one / 30f64.sqrt(), one / 30f64.sqrt()),
+            json!({"path": "a part faded in and out over all of it: the gains multiply, x(1 - x), whose square's mean is 1/30"}),
+        ),
     ];
     p.document.tracks.push(t);
     Fixture {
         name: "part-fades",
         project: p,
         expected: json!({
-            "what": "One part, two seconds long, plays a three-second mono tone at the centre (440 Hz), faded in over its first second and out over a second centred on its end (`outside` half of it); a second part butted after it plays another tone (660 Hz) from a second into its pattern, faded in over the same second centred on its start: the two crossfade, each sounding past its edge in the piece that edge cuts (6.6). The master's RMS per output channel over each window is within 0.5 dB of these, every fade linear, the two tones summing in power.",
+            "what": "One part, two seconds long, plays a three-second mono tone at the centre (440 Hz), faded in over its first second and out over a second centred on its end (`outside` half of it); a second part butted after it plays another tone (660 Hz) from a second into its pattern, faded in over the same second centred on its start: the two crossfade, each sounding past its edge in the piece that edge cuts (6.6). The master's RMS per output channel over each window is within 0.5 dB of these, every fade linear, the two tones summing in power. A third part, a second long, is faded in and out over all of it: its two fades overlap and multiply.",
             "tolerance_db": 0.5,
             "heard": rows,
         }),

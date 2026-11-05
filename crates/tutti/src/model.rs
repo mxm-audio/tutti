@@ -1356,7 +1356,7 @@ pub struct MapPoint {
     pub unknown: Unknown,
 }
 
-/// A fade at one edge of a piece (spec 6.7).
+/// A fade at one edge of a piece (spec 6.7) or of a part (6.6).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fade {
     pub length: Ticks,
