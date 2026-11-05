@@ -288,6 +288,16 @@ designed from is `docs/research.md`.
   they play, as the folders above a track already stand for the notes they give it.
   Each voice is choked alone (two parts over each other sound one event twice), and chokes at one
   tick go by the choked note's start, then the track's place, as 6.12's order at one sample has it.
+- **2026-11-05, the owner:** **a part has fades** (6.6), in the core rather than newDAWn's
+  extension, so every reader hears them ("Add them to tutti", asked where newDAWn should keep
+  them). They came from newDAWn's recording trial: takes are cut up on their lanes and each part
+  chosen to play, and where the part playing changes from one take to another the two crossfade
+  ("Start with crossfades"; "In and out fades should also be possible for all audio patterns").
+  A part's fade is a piece's (6.7) at the part's edge, a gain over its audio pieces only, an
+  instrument's notes never faded (a gain on an instrument shared by the track's parts would fade
+  every part's notes at once); its `outside` lets the part sound past its edge, each piece it
+  cuts playing on through its handle, which is what makes two butted parts crossfade, on one
+  track or on two. A looped part fades at its own edges, never at each repetition.
 
 ## Design choices and what they were weighed against
 
@@ -524,6 +534,12 @@ in newDAWn come back.
   schema's and the model's `private` gone with its check in `validate`; `tutti-zip` skips
   `private/` where it skipped the five reserved names, and a test holds it both ways; the
   examples, the field reference and `schema.d.ts` generated again.
+- 2026-11-05: a part's fades (the ruling above): spec 6.6 with an example, conformance's
+  Level 0 and the fixture `part-fades` (Level 0, generated last, its table the RMS of a tone under
+  each linear ramp, the fade-out's outside half heard past the part's end), the schema, the
+  model's `Part::fade_in` and `fade_out`, `validate`'s `check_fade` shared with a piece's and the
+  inside held within the part, `features` naming "part fades" at Level 0, every-feature's part
+  faded, the field reference and `schema.d.ts` generated again.
 - 2026-10-28: track groups' five meanings (the ruling above): spec 6.2, 6.6, 7.1 and 7.7,
   conformance 3 and 4; `render::folders_above` and the descriptor's `folders`, with tests that
   regrouping leaves a fingerprint and a folder's notes change it; `features` naming "folder

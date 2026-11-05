@@ -41,8 +41,9 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
 - **Track groups' cases** (`folder-solo`, `overlap`, `return-solo`, `folder-notes`, 2026-10-28)
   are generated after `render-choice`, Levels 0 and 1 in that order; `part-end` (Level 0, a note
   at its part's end, 2026-11-03) after them; `folder-zones` (Level 1, a folder's members by key
-  zone, transposed, with choke, 2026-11-04) last, its expected notes and chokes worked out by
-  the core's `play`.
+  zone, transposed, with choke, 2026-11-04) after it, its expected notes and chokes worked out by
+  the core's `play`; `part-fades` (Level 0, a part faded in and out, its fade-out half past its
+  end, 2026-11-05) last, its table the RMS of a tone under each linear ramp.
 - **A link is made by the runner, never committed**: git keeps no link on every system
   (Windows checks one out as a file). A case that needs one says so in its `expected.json`
   (`link`: `path` and `target`, the target relative to the link's folder), and every runner

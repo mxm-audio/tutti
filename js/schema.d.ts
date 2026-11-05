@@ -532,6 +532,14 @@ export interface Part {
   offset?: number;
   loop?: null | LoopRange;
   mute?: boolean;
+  /**
+   * A fade over the part's audio pieces, its first outside ticks before the part's start.
+   */
+  fade_in?: null | Fade;
+  /**
+   * A fade over the part's audio pieces, its last outside ticks after the part's end.
+   */
+  fade_out?: null | Fade;
   name?: null | string;
   extensions?: Extensions;
   [k: string]: unknown;
@@ -539,6 +547,18 @@ export interface Part {
 export interface LoopRange {
   start: Ticks;
   end: Ticks;
+  [k: string]: unknown;
+}
+export interface Fade {
+  length: Ticks;
+  /**
+   * A position or length in ticks (spec 5.2).
+   */
+  outside?: number;
+  /**
+   * linear, equal_power, s_curve.
+   */
+  shape?: string;
   [k: string]: unknown;
 }
 export interface AutomationLane {

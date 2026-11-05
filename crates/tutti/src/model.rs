@@ -1097,6 +1097,12 @@ pub struct Part {
     pub r#loop: Option<LoopRange>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub mute: bool,
+    /// A fade over the part's audio pieces at its start, shaped as a piece's (spec 6.6).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fade_in: Option<Fade>,
+    /// Likewise at its end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fade_out: Option<Fade>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
@@ -1116,6 +1122,8 @@ impl Part {
             offset: 0,
             r#loop: None,
             mute: false,
+            fade_in: None,
+            fade_out: None,
             name: None,
             extensions: Extensions::new(),
             unknown: Unknown::new(),

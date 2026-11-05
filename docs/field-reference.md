@@ -326,6 +326,8 @@ A pattern render: the pattern alone, once, at one tempo, through the listed devi
 | `offset` | `ticks` |  | `0` |  |
 | `loop` | null or `loop_range` |  | `null` |  |
 | `mute` | boolean |  | `false` |  |
+| `fade_in` | null or `fade` |  | `null` | A fade over the part's audio pieces, its first outside ticks before the part's start. |
+| `fade_out` | null or `fade` |  | `null` | A fade over the part's audio pieces, its last outside ticks after the part's end. |
 | `name` | null or string |  | `null` |  |
 | `extensions` | `extensions` |  |  |  |
 

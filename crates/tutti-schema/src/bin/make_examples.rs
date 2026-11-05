@@ -93,6 +93,11 @@ fn main() {
     let folder = l1.join(fixture.name);
     write_project(&folder, &title_case(fixture.name), fixture.project);
     write_json(&folder.join("expected.json"), &fixture.expected);
+    // A part's fades (newDAWn's audio recording, the owner, 2026-11-05).
+    let fixture = part_fades(&mut ids);
+    let folder = l0.join(fixture.name);
+    write_project(&folder, &title_case(fixture.name), fixture.project);
+    write_json(&folder.join("expected.json"), &fixture.expected);
     println!("examples written under {}", examples.display());
 }
 
@@ -356,6 +361,8 @@ fn part(ids: &mut Ids, pattern: &Id, at: i64, length: i64) -> Part {
         offset: 0,
         r#loop: None,
         mute: false,
+        fade_in: None,
+        fade_out: None,
         name: None,
         extensions: Extensions::new(),
         unknown: Unknown::new(),
@@ -1065,7 +1072,11 @@ fn every_feature(ids: &mut Ids) -> Project {
     let more = pattern(ids, "More audio", 6 * bar, vec![n1, n2]);
     let more_id = more.id.clone();
     loop_track.patterns.push(more);
-    loop_track.parts.push(part(ids, &more_id, 2 * bar, 6 * bar));
+    // Faded in and out, its fade-out partly past its end (6.6).
+    let mut faded = part(ids, &more_id, 2 * bar, 6 * bar);
+    faded.fade_in = Some(fade(240, 0, "equal_power"));
+    faded.fade_out = Some(fade(480, 120, "linear"));
+    loop_track.parts.push(faded);
     // A track without devices: its render holds its audio as placed, `devices` empty.
     let loop_track_clone = loop_track.clone();
     let (loop_render, loop_render_bytes) = track_render(
@@ -2658,6 +2669,73 @@ fn overlap(ids: &mut Ids) -> Fixture {
         project: p,
         expected: json!({
             "what": "Two parts on one track overlap for a second, each playing a mono tone at the centre (440 Hz, then 660 Hz); the master's RMS per output channel over each window is within 0.5 dB of these: both play where they overlap, and their sound sums (6.6).",
+            "tolerance_db": 0.5,
+            "heard": rows,
+        }),
+    }
+}
+
+/// A fade, a piece's or a part's (6.6, 6.7).
+fn fade(length: i64, outside: i64, shape: &str) -> Fade {
+    Fade {
+        length,
+        outside,
+        shape: shape.to_owned(),
+        unknown: Unknown::new(),
+    }
+}
+
+/// part-fades (Level 0): a part faded in and out, its fade-out half past its end, where the piece
+/// it cuts plays on through its handle (6.6).
+fn part_fades(ids: &mut Ids) -> Fixture {
+    let mut p = Project::new(generator());
+    let mut t = Track::new(ids.next("trk"), "Faded");
+    let (tone, frames) = sine(440.0, 3.0, 0.5, RATE);
+    let file = "audio/Tone-440-3s.wav";
+    let hash = p.add_file(file, wav(1, RATE, &tone));
+    let piece = audio_piece(file, &hash, frames, None);
+    let mut n = note(ids, 0, 3 * SECOND, 60, 1.0);
+    if let Event::Note(x) = &mut n {
+        x.audio = Some(piece);
+    }
+    let pat = pattern(ids, "Tone", 3 * SECOND, vec![n]);
+    let pat_id = pat.id.clone();
+    t.patterns.push(pat);
+    let mut faded = part(ids, &pat_id, 0, 2 * SECOND);
+    faded.fade_in = Some(fade(SECOND, 0, "linear"));
+    faded.fade_out = Some(fade(SECOND, SECOND / 2, "linear"));
+    t.parts.push(faded);
+    // A tone under a linear gain from `a` to `b`: its RMS, the mean of the gain's square.
+    let one = centred(0.5);
+    let ramp = |a: f64, b: f64| one * ((a * a + a * b + b * b) / 3.0).sqrt();
+    let rows = vec![
+        join(
+            heard(&t, 0.0, 1.0, ramp(0.0, 1.0), ramp(0.0, 1.0)),
+            json!({"path": "the fade-in, from silence at the part's start to full a second in"}),
+        ),
+        join(
+            heard(&t, 1.1, 1.4, one, one),
+            json!({"path": "between the fades: full"}),
+        ),
+        join(
+            heard(&t, 1.5, 2.0, ramp(1.0, 0.5), ramp(1.0, 0.5)),
+            json!({"path": "the fade-out's inside, from full at 1.5 s to half at the part's end"}),
+        ),
+        join(
+            heard(&t, 2.0, 2.5, ramp(0.5, 0.0), ramp(0.5, 0.0)),
+            json!({"path": "its outside: past the part's end the piece plays on, from half to silence at 2.5 s"}),
+        ),
+        join(
+            heard(&t, 2.6, 2.9, 0.0, 0.0),
+            json!({"path": "after the fade: silence, though the piece goes on"}),
+        ),
+    ];
+    p.document.tracks.push(t);
+    Fixture {
+        name: "part-fades",
+        project: p,
+        expected: json!({
+            "what": "One part, two seconds long, plays a three-second mono tone at the centre (440 Hz), faded in over its first second and out over a second centred on its end (`outside` half of it): the part sounds past its end over the fade, the piece it cuts playing on (6.6). The master's RMS per output channel over each window is within 0.5 dB of these, both fades linear.",
             "tolerance_db": 0.5,
             "heard": rows,
         }),

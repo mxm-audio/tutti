@@ -319,10 +319,10 @@
       ],
       "parts": [
         {"id": "prt_01K742SG3HB9D000000000003H", "pattern": "pat_01K742SG3GB9D000000000003G", "at": 0, "length": 7680},
-        {"id": "prt_01K742SG4BB9D000000000004B", "pattern": "pat_01K742SG4AB9D000000000004A", "at": 7680, "length": 23040}
+        {"id": "prt_01K742SG4BB9D000000000004B", "pattern": "pat_01K742SG4AB9D000000000004A", "at": 7680, "length": 23040, "fade_in": {"length": 240, "shape": "equal_power"}, "fade_out": {"length": 480, "outside": 120}}
       ],
       "renders": [
-        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "d90411531808cf8146dc111d6c8d6dfe73857d2a1d9959bb0a55b020ab0a71bc"}
+        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "8756d956eb07a12a4bbc732368a0717aaca9117817d8d4b39730ab55d54bc280"}
       ]
     },
     {

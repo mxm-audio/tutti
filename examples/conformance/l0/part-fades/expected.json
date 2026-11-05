@@ -1,0 +1,51 @@
+{
+  "what": "One part, two seconds long, plays a three-second mono tone at the centre (440 Hz), faded in over its first second and out over a second centred on its end (`outside` half of it): the part sounds past its end over the fade, the piece it cuts playing on (6.6). The master's RMS per output channel over each window is within 0.5 dB of these, both fades linear.",
+  "tolerance_db": 0.5,
+  "heard": [
+    {
+      "track": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "from_seconds": 0.0,
+      "to_seconds": 1.0,
+      "rms_left": 0.14433756729740643,
+      "rms_right": 0.14433756729740643,
+      "path": "the fade-in, from silence at the part's start to full a second in"
+    },
+    {
+      "track": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "from_seconds": 1.1,
+      "to_seconds": 1.4,
+      "rms_left": 0.25,
+      "rms_right": 0.25,
+      "path": "between the fades: full"
+    },
+    {
+      "track": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "from_seconds": 1.5,
+      "to_seconds": 2.0,
+      "rms_left": 0.19094065395649334,
+      "rms_right": 0.19094065395649334,
+      "path": "the fade-out's inside, from full at 1.5 s to half at the part's end"
+    },
+    {
+      "track": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "from_seconds": 2.0,
+      "to_seconds": 2.5,
+      "rms_left": 0.07216878364870322,
+      "rms_right": 0.07216878364870322,
+      "path": "its outside: past the part's end the piece plays on, from half to silence at 2.5 s"
+    },
+    {
+      "track": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "from_seconds": 2.6,
+      "to_seconds": 2.9,
+      "rms_left": 0.0,
+      "rms_right": 0.0,
+      "path": "after the fade: silence, though the piece goes on"
+    }
+  ]
+}

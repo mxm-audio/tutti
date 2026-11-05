@@ -1,0 +1,44 @@
+{
+  "format": "tutti",
+  "version": "1.0",
+  "about": "An open audio project (tutti 1.0): this folder holds every file it uses. Time is integer ticks, 'ppq' per quarter note, placed in seconds by 'tempo'. Audio is placed by (frame, tick) points. Keep what you don't understand.",
+  "spec": "https://github.com/mxm-audio/tutti/blob/main/spec/1.0/tutti.md",
+  "schema": "https://github.com/mxm-audio/tutti/blob/main/schema/1.0/tutti.schema.json",
+  "generator": {
+    "name": "tutti-examples",
+    "version": "1.0",
+    "url": "https://github.com/mxm-audio/tutti"
+  },
+  "files": [
+    {"path": "audio/Tone-440-3s.wav", "sha256": "4630806014779ea5e513635b0e4576461b446e6cf4bfa3cee8f986b2edd60c42", "bytes": 264644}
+  ],
+  "metadata": {
+    "title": "Part fades"
+  },
+  "ppq": 960,
+  "tempo": [
+    {"at": 0, "bpm": 120}
+  ],
+  "meter": [
+    {"at": 0, "numerator": 4, "denominator": 4}
+  ],
+  "tracks": [
+    {
+      "id": "trk_01K742SGFWB9D00000000000FW",
+      "name": "Faded",
+      "patterns": [
+        {
+          "id": "pat_01K742SGFYB9D00000000000FY",
+          "name": "Tone",
+          "length": 5760,
+          "events": [
+            {"type": "note", "id": "evt_01K742SGFXB9D00000000000FX", "at": 0, "length": 5760, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-3s.wav", "sha256": "4630806014779ea5e513635b0e4576461b446e6cf4bfa3cee8f986b2edd60c42", "sample_rate": 44100, "channels": 1, "frames": 132300, "from": 0, "to": 132300, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        }
+      ],
+      "parts": [
+        {"id": "prt_01K742SGFZB9D00000000000FZ", "pattern": "pat_01K742SGFYB9D00000000000FY", "at": 0, "length": 3840, "fade_in": {"length": 1920}, "fade_out": {"length": 1920, "outside": 960}}
+      ]
+    }
+  ]
+}

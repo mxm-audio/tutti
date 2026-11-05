@@ -678,6 +678,16 @@ fn check_track(
                 pattern_lengths.get(part.pattern.as_str()).copied(),
             );
         }
+        // Its fades (6.6): a piece's rules, and each one's inside within the part.
+        for (name, fade) in [("fade_in", &part.fade_in), ("fade_out", &part.fade_out)] {
+            if let Some(f) = fade {
+                let fp = format!("{pp}/{name}");
+                check_fade(r, &fp, f);
+                if f.length.saturating_sub(f.outside) > part.length {
+                    r.error(&fp, "its inside, length − outside, is longer than the part");
+                }
+            }
+        }
         check_extensions(r, &pp, &part.extensions, doc);
     }
     // Automation.
@@ -985,22 +995,27 @@ fn check_audio(r: &mut Report, p: &str, a: &AudioPiece, doc: &Document) {
     }
     for (name, fade) in [("fade_in", &a.fade_in), ("fade_out", &a.fade_out)] {
         if let Some(f) = fade {
-            let fp = format!("{p}/{name}");
-            if f.length < 0 || f.outside < 0 || f.outside > f.length {
-                r.error(&fp, "needs 0 <= outside <= length");
-            }
-            if !["linear", "equal_power", "s_curve"].contains(&f.shape.as_str()) {
-                r.warn(
-                    &format!("{fp}/shape"),
-                    format!("{:?} is not a shape this version knows; linear", f.shape),
-                );
-            }
+            check_fade(r, &format!("{p}/{name}"), f);
         }
     }
     if !doc.files.iter().any(|f| f.path == a.file) {
         r.warn(&format!("{p}/file"), "not in the files index");
     }
     check_extensions(r, p, &a.extensions, doc);
+}
+
+/// A fade's own rules, a piece's (6.7) or a part's (6.6): `0 <= outside <= length`, and a shape
+/// this version knows, else linear.
+fn check_fade(r: &mut Report, fp: &str, f: &Fade) {
+    if f.length < 0 || f.outside < 0 || f.outside > f.length {
+        r.error(fp, "needs 0 <= outside <= length");
+    }
+    if !["linear", "equal_power", "s_curve"].contains(&f.shape.as_str()) {
+        r.warn(
+            &format!("{fp}/shape"),
+            format!("{:?} is not a shape this version knows; linear", f.shape),
+        );
+    }
 }
 
 /// The fields every render has (spec 7.7), for the checks a render takes on its own.
@@ -1516,6 +1531,30 @@ mod tests {
             read("{}", false).warnings().count(),
             0,
             "a default zone is no zone"
+        );
+    }
+
+    #[test]
+    fn a_parts_fades_keep_a_pieces_rules_and_their_insides_fit_the_part() {
+        let d = doc(
+            r#", "tracks": [{"id": "a", "patterns": [{"id": "pa", "length": 3840}],
+                "parts": [
+                  {"id": "p1", "pattern": "pa", "at": 0, "length": 3840,
+                   "fade_in": {"length": 960, "outside": 480, "shape": "equal_power"},
+                   "fade_out": {"length": 1920, "outside": 960}},
+                  {"id": "p2", "pattern": "pa", "at": 3840, "length": 960,
+                   "fade_in": {"length": 480, "outside": 960},
+                   "fade_out": {"length": 2880, "outside": 960}}]}]"#,
+        );
+        assert_eq!(
+            errors(&d),
+            ["/tracks/0/parts/1/fade_in", "/tracks/0/parts/1/fade_out"],
+            "outside past the length, and an inside longer than the part"
+        );
+        assert!(
+            crate::features::features(&d)
+                .iter()
+                .any(|f| f.name == "part fades" && f.level == 0)
         );
     }
 

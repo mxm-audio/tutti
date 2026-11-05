@@ -361,6 +361,8 @@
         "offset": { "$ref": "#/$defs/ticks", "default": 0 },
         "loop": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/loop_range" } ], "default": null },
         "mute": { "type": "boolean", "default": false },
+        "fade_in": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/fade" } ], "default": null, "description": "A fade over the part's audio pieces, its first outside ticks before the part's start." },
+        "fade_out": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/fade" } ], "default": null, "description": "A fade over the part's audio pieces, its last outside ticks after the part's end." },
         "name": { "oneOf": [ { "type": "null" }, { "type": "string" } ], "default": null },
         "extensions": { "$ref": "#/$defs/extensions" }
       }

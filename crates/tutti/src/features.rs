@@ -78,6 +78,12 @@ pub fn features(doc: &Document) -> Vec<Feature> {
         if !t.slots.is_empty() {
             add(feature("scenes", 2));
         }
+        if t.parts
+            .iter()
+            .any(|part| part.fade_in.is_some() || part.fade_out.is_some())
+        {
+            add(feature("part fades", 0));
+        }
         for p in &t.patterns {
             for e in &p.events {
                 match e {

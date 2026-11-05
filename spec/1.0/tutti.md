@@ -434,11 +434,29 @@ as separate ones (which it SHOULD NOT; `conformance.md`).
 | `offset` | integer ticks | no | `0` | The pattern tick heard at the part's start. |
 | `loop` | object or null | no | `null` | `{start, end}` in pattern ticks, `start < end`: the pattern plays from `offset`, and on reaching `end` continues from `start`, for the part's length. `null` plays once. |
 | `mute` | boolean | no | `false` | |
+| `fade_in` | object or null | no | `null` | A fade over the part's audio, shaped as a piece's (6.7): `{length (ticks), outside (ticks, default 0), shape}`, its first `outside` ticks before the part's start. |
+| `fade_out` | object or null | no | `null` | Likewise at the part's end, its last `outside` ticks after it. |
 | `name` | string or null | no | `null` | A name shown in place of the pattern's. |
 | `extensions` | object | no | `{}` | |
 
 Resizing a part changes how much of the pattern plays; it never changes the pattern. Parts may
 overlap on a track; all of them play, and their sound sums.
+
+**A part's fades** are a gain over what its audio pieces sound, after their own gain and fades;
+notes that sound an instrument are not faded. A fade-in rises from silence `outside` ticks before
+the part's start to full `length − outside` ticks after it; a fade-out falls from full
+`length − outside` ticks before the part's end to silence `outside` ticks after it; each `shape`
+as a piece's fade. **Over a fade's `outside` ticks the part sounds past its edge**: each audio
+piece the edge cuts plays on through it, as far as the piece's own window and its file's frames
+go (a handle), so two parts butted at a cut, on one track or on two, crossfade. A looped part
+fades at its own start and end, never at each repetition. `0 ≤ outside ≤ length`, and a fade's
+inside, `length − outside`, fits in the part.
+
+> Example: at 120 bpm and `ppq` 960, a part from tick 0 to 3840 (two seconds) with
+> `fade_out: {length: 1920, outside: 960}` falls from full at tick 2880 (1.5 s) to silence at tick
+> 4800 (2.5 s): half a second of it after the part's end, where the piece it cuts plays on. A part
+> butted after it at tick 3840 with `fade_in: {length: 1920, outside: 960}`, linear too, rises
+> over the same ticks, so the two crossfade.
 
 **A note sounds for as long as its part lasts.** A part sounds each note of its pattern for the
 note's whole `length`, also past the pattern's own `length`, and ends a note still sounding when
