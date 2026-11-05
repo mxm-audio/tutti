@@ -462,9 +462,9 @@ inside, `length − outside`, fits in the part.
 
 **A note sounds for as long as its part lasts.** A part sounds each note of its pattern for the
 note's whole `length`, also past the pattern's own `length`, and ends a note still sounding when
-the part ends, at the part's end, but for an audio piece its fade-out's `outside` plays on past it
-(below). So a part made longer than its pattern lets the pattern's last
-note ring on, and a part made shorter cuts it. Worked example: a pattern two beats long holds a
+the part ends, at the part's end; but where the part's own `fade_out` has an `outside`, an audio
+piece the part's end cuts or ends at plays on past it over that `outside` (below). So a part made
+longer than its pattern lets the pattern's last note ring on, and a part made shorter cuts it. Worked example: a pattern two beats long holds a
 note at beat 1 lasting two beats; a part of 2.5 beats plays it from beat 1 to 2.5, a part of four
 beats from beat 1 to 3 (`conformance/l0/part-end`).
 
@@ -788,7 +788,10 @@ A reader MAY play a part from a current pattern render that stands in and holds 
 tick the part plays (all within `from` to `to`): it places the render as an audio piece (5.5),
 `map: [{frame: 0, tick: from}]` with the render's `bpm`, and plays the frames of the ticks the
 part plays, stretched to the project's tempo with the pitch kept; a loop goes from its `end`
-straight on at its `start`.
+straight on at its `start`. **A part with a fade** is played from a pattern render only when its
+pattern holds no note that sounds an instrument, the render then holding the ticks its fades'
+`outside`s reach too, and its fades a gain over the render as over a piece (6.6); a render mixes
+the instrument's notes with the audio, and a part's fades fade its audio alone.
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
