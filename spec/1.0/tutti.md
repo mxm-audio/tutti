@@ -447,8 +447,9 @@ notes that sound an instrument are not faded. A fade-in rises from silence `outs
 the part's start to full `length − outside` ticks after it; a fade-out falls from full
 `length − outside` ticks before the part's end to silence `outside` ticks after it; each `shape`
 as a piece's fade. **Over a fade's `outside` ticks the part sounds past its edge**: each audio
-piece the edge cuts plays on through it, as far as the piece's own window and its file's frames
-go (a handle), so two parts butted at a cut, on one track or on two, crossfade. A looped part
+piece the edge cuts or ends at plays on through it in its file, as far as the file's frames go
+(a handle), as a piece's own fade's `outside` does, so two parts butted at a cut, on one track or
+on two, crossfade. A looped part
 fades at its own start and end, never at each repetition. `0 ≤ outside ≤ length`, and a fade's
 inside, `length − outside`, fits in the part.
 
