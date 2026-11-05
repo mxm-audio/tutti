@@ -36,7 +36,9 @@ A document has `tracks` (a tree through `children`); a track is its channel (`ga
 `mute`, `solo`, `destination`, `sends`), has `devices` in signal order (each with a `role`, a
 `plugin` id like `clap:dk.mxm.mxm-mono-01`, a `state` file by hash, a `params` snapshot), owns
 its `patterns` (events: `note`, `chord`, `param`) and places them with `parts` (`at`, `length`,
-`offset`, `loop`), and has `automation` lanes. A note with `audio` sounds frames of a file in
+`offset`, `loop`, `mute`, and `fade_in` and `fade_out` over their audio pieces, each a piece's
+fade, its `outside` heard past the part's edge so butted parts crossfade), and has `automation`
+lanes. A note with `audio` sounds frames of a file in
 `audio/` instead of the instrument. A track and a pattern may carry `renders`: audio of what
 some of the track's devices made, each listing those `devices`. `markers`, `range` (the span the
 user marks: looped over, exported), `master`, `scenes` and `metadata` are at the top.

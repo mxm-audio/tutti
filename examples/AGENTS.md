@@ -43,7 +43,8 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
   at its part's end, 2026-11-03) after them; `folder-zones` (Level 1, a folder's members by key
   zone, transposed, with choke, 2026-11-04) after it, its expected notes and chokes worked out by
   the core's `play`; `part-fades` (Level 0, a part faded in and out, its fade-out half past its
-  end, 2026-11-05) last, its table the RMS of a tone under each linear ramp.
+  end and a butted part fading in from before its start, crossfading, 2026-11-05) last, its table
+  the RMS of each tone under each linear ramp, the two summing in power.
 - **A link is made by the runner, never committed**: git keeps no link on every system
   (Windows checks one out as a file). A case that needs one says so in its `expected.json`
   (`link`: `path` and `target`, the target relative to the link's folder), and every runner

@@ -460,7 +460,7 @@
       "required": ["length"],
       "properties": {
         "length": { "$ref": "#/$defs/ticks" },
-        "outside": { "$ref": "#/$defs/ticks", "default": 0, "description": "How much of the fade lies past the piece's edge, in the file beyond the cut." },
+        "outside": { "$ref": "#/$defs/ticks", "default": 0, "description": "How much of the fade lies past the edge of what it fades, a piece's or a part's, heard in the file beyond the cut." },
         "shape": { "type": "string", "default": "linear", "description": "linear, equal_power, s_curve." }
       }
     },

@@ -1007,6 +1007,8 @@ fn check_audio(r: &mut Report, p: &str, a: &AudioPiece, doc: &Document) {
 /// A fade's own rules, a piece's (6.7) or a part's (6.6): `0 <= outside <= length`, and a shape
 /// this version knows, else linear.
 fn check_fade(r: &mut Report, fp: &str, f: &Fade) {
+    check_tick(r, &format!("{fp}/length"), f.length);
+    check_tick(r, &format!("{fp}/outside"), f.outside);
     if f.length < 0 || f.outside < 0 || f.outside > f.length {
         r.error(fp, "needs 0 <= outside <= length");
     }
@@ -1550,6 +1552,18 @@ mod tests {
             errors(&d),
             ["/tracks/0/parts/1/fade_in", "/tracks/0/parts/1/fade_out"],
             "outside past the length, and an inside longer than the part"
+        );
+        // Past the ticks a document holds: the fade's own numbers are refused.
+        let huge = doc(&format!(
+            r#", "tracks": [{{"id": "a", "patterns": [{{"id": "pa", "length": 3840}}],
+                "parts": [{{"id": "p1", "pattern": "pa", "at": 0, "length": {TICK_MAX},
+                  "fade_in": {{"length": {}, "outside": 1}}}}]}}]"#,
+            TICK_MAX + 1
+        ));
+        assert!(
+            errors(&huge).contains(&"/tracks/0/parts/0/fade_in/length".to_owned()),
+            "{:?}",
+            errors(&huge)
         );
         assert!(
             crate::features::features(&d)

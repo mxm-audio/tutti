@@ -536,7 +536,8 @@ in newDAWn come back.
   examples, the field reference and `schema.d.ts` generated again.
 - 2026-11-05: a part's fades (the ruling above): spec 6.6 with an example, conformance's
   Level 0 and the fixture `part-fades` (Level 0, generated last, its table the RMS of a tone under
-  each linear ramp, the fade-out's outside half heard past the part's end), the schema, the
+  each linear ramp, the fade-out's outside half heard past the part's end and a butted part's
+  fade-in from before its start, the two crossfading), the schema, the
   model's `Part::fade_in` and `fade_out`, `validate`'s `check_fade` shared with a piece's and the
   inside held within the part, `features` naming "part fades" at Level 0, every-feature's part
   faded, the field reference and `schema.d.ts` generated again.

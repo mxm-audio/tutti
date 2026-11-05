@@ -416,7 +416,7 @@ Frames of a file placed in a pattern (spec 5.5, 6.7).
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `length` | `ticks` | yes |  |  |
-| `outside` | `ticks` |  | `0` | How much of the fade lies past the piece's edge, in the file beyond the cut. |
+| `outside` | `ticks` |  | `0` | How much of the fade lies past the edge of what it fades, a piece's or a part's, heard in the file beyond the cut. |
 | `shape` | string |  | `"linear"` | linear, equal_power, s_curve. |
 
 ## `chord`

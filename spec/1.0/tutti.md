@@ -442,8 +442,9 @@ as separate ones (which it SHOULD NOT; `conformance.md`).
 Resizing a part changes how much of the pattern plays; it never changes the pattern. Parts may
 overlap on a track; all of them play, and their sound sums.
 
-**A part's fades** are a gain over what its audio pieces sound, after their own gain and fades;
-notes that sound an instrument are not faded. A fade-in rises from silence `outside` ticks before
+**A part's fades** are a gain over what its audio pieces sound, multiplied with their own gain
+and fades; notes that sound an instrument are not faded. Where a part's fade-in and fade-out
+overlap, as they may in a short part, their gains multiply too. A fade-in rises from silence `outside` ticks before
 the part's start to full `length − outside` ticks after it; a fade-out falls from full
 `length − outside` ticks before the part's end to silence `outside` ticks after it; each `shape`
 as a piece's fade. **Over a fade's `outside` ticks the part sounds past its edge**: each audio
