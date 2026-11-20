@@ -564,6 +564,25 @@ entry (7.3), never normalized: a plugin's mapping between the two is its own, an
 has no normalized value to write; `gain` is linear, `pan` −1 to 1, `mute` is muted at 0.5 and
 above, a send's value is its gain. A target that resolves to nothing is dangling (5.1).
 
+**A lane's value** at a tick: at a point's `at`, the point's value; after a `hold` point, its
+value until the next point; after a `linear` point, the straight line in ticks to the next
+point's value. **Before its first point a lane holds the first point's value, and after its last
+point the last point's value.** A lane with no points sets nothing: its target has the value it
+has without the lane (the snapshot's, 7.3, or the channel's). Worked example: points `[{at: 0,
+value: 1, curve: hold}, {at: 1920, value: 0.5}, {at: 5760, value: 0.25}]` give 1 at tick 1919,
+0.5 at 1920, 0.375 at 3840 and 0.25 from 5760 on; a lane whose first point is `{at: 7680, value:
+−1}` gives −1 at tick 0.
+
+**One lane per target on a track, the target as it resolves**: a promoted name and a device
+target that reach the same device parameter are one target. A writer MUST NOT add a second lane
+for a target; a reader that finds two plays the first by id, keeps the other, and writes both
+back.
+
+**A lane and a part's parameter events.** Where a lane and the `param` events (6.7) of a part on
+the same track set one parameter, the part's events win while the part plays: from the part's
+first event for that parameter until the part's end, the lane sets nothing for it; from the
+part's end the lane sets it again, to its value there. Elsewhere the lane sets it.
+
 ### 6.9 Markers
 
 `markers: [{id, at, name, kind, length}]`, sorted by id: `kind` is `marker` (a point; the

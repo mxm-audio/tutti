@@ -1433,6 +1433,14 @@ pub struct AutomationLane {
     pub unknown: Unknown,
 }
 
+impl AutomationLane {
+    /// The lane's value at a tick on its track (spec 6.8): its first point's value before it,
+    /// its last's after it; `None` when it has no points, so it sets nothing.
+    pub fn value_at(&self, tick: f64) -> Option<f64> {
+        crate::time::curve_value(&self.points, tick)
+    }
+}
+
 /// What a lane drives (spec 6.8). `channel` carries `gain`, `pan`, `mute` or `send`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {

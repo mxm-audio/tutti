@@ -35,7 +35,8 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
   holds every tick and its seconds to the document's tempo map.
 - **A table asks only what the spec pins.** Where it leaves something open, a case is built
   around it rather than guessing: a stereo tone at the centre where a pan law would enter, a
-  lane measured only between its first point and its last, a static gain of 1 under a gain lane.
+  static gain of 1 under a gain lane. A lane's value before its first point and after its last
+  is pinned (6.8), so `automation` lists both.
   A fictitious plugin (`org.example.*`) stands where no real one may: what it is given is a
   table, not a sound.
 - **Track groups' cases** (`folder-solo`, `overlap`, `return-solo`, `folder-notes`, 2026-10-28)

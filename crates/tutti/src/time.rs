@@ -2,7 +2,7 @@
 //! (spec 5.2), and an audio piece's placement (spec 5.5). Everything here is a pure function of
 //! the document's numbers; the rounding rules are the spec's.
 
-use crate::model::{Curve, MapPoint, TempoPoint};
+use crate::model::{Curve, MapPoint, Point, TempoPoint};
 
 /// The ticks a document may hold: 0 to 2^40 (spec 5.2).
 pub const TICK_MAX: i64 = 1 << 40;
@@ -118,6 +118,26 @@ fn segment_seconds(ppq: f64, a: i64, bpm_a: f64, curve: &Curve, b: i64, bpm_b: f
     }
 }
 
+/// A value curve's value at a tick (spec 6.8): a point's value at its `at`; after a `hold` point
+/// its value until the next, after a `linear` one (or a curve this version doesn't know) the
+/// straight line in ticks to the next; the first point's value before it and the last's after
+/// it. `None` when there are no points: the curve sets nothing. The points are taken as given,
+/// strictly increasing in `at`, which `validate` checks.
+pub fn curve_value(points: &[Point], tick: f64) -> Option<f64> {
+    let first = points.first()?;
+    let after = points.partition_point(|p| p.at as f64 <= tick);
+    if after == 0 {
+        return Some(first.value);
+    }
+    let p = &points[after - 1];
+    Some(match (p.curve.effective(), points.get(after)) {
+        (Curve::Linear, Some(next)) => {
+            p.value + (next.value - p.value) * (tick - p.at as f64) / (next.at - p.at) as f64
+        }
+        _ => p.value,
+    })
+}
+
 /// An audio piece's map and bpm, ready to place frames (spec 5.5).
 #[derive(Clone, Debug)]
 pub struct Placement {
@@ -206,6 +226,45 @@ impl Placement {
 mod tests {
     use super::*;
     use crate::model::Unknown;
+
+    fn value(at: i64, value: f64, curve: Curve) -> Point {
+        Point {
+            at,
+            value,
+            curve,
+            unknown: Unknown::new(),
+        }
+    }
+
+    #[test]
+    fn a_curve_holds_its_ends_and_runs_straight_in_ticks_between() {
+        // The spec's worked example (6.8).
+        let points = [
+            value(0, 1.0, Curve::Hold),
+            value(1920, 0.5, Curve::Linear),
+            value(5760, 0.25, Curve::Linear),
+        ];
+        assert_eq!(curve_value(&points, 1919.0), Some(1.0));
+        assert_eq!(curve_value(&points, 1920.0), Some(0.5));
+        assert_eq!(curve_value(&points, 3840.0), Some(0.375));
+        assert_eq!(curve_value(&points, 5760.0), Some(0.25));
+        assert_eq!(curve_value(&points, 99_999.0), Some(0.25));
+        // Before the first point, its value.
+        let late = [
+            value(7680, -1.0, Curve::Hold),
+            value(9600, 1.0, Curve::Hold),
+        ];
+        assert_eq!(curve_value(&late, 0.0), Some(-1.0));
+        assert_eq!(curve_value(&late, 9599.0), Some(-1.0));
+        // A curve this version doesn't know plays as linear.
+        let other = [
+            value(0, 0.0, Curve::Other("x-vendor:bezier".to_owned())),
+            value(100, 1.0, Curve::Hold),
+        ];
+        assert_eq!(curve_value(&other, 25.0), Some(0.25));
+        // No points: nothing set.
+        assert_eq!(curve_value(&[], 0.0), None);
+    }
 
     fn point(at: i64, bpm: f64, curve: Curve) -> TempoPoint {
         TempoPoint {

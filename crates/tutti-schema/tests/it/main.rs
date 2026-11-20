@@ -440,6 +440,39 @@ fn level_1_render_choice_plays_the_render_that_stands_in_and_stales_only_what_ch
 /// place them, by pitch and track tick, in time order.
 /// The notes an instrument is given, as the core works them out (`tutti::play`), by tick then
 /// pitch.
+/// Level 1's `automation`: every lane's value at the listed ticks, by the core's evaluation
+/// (spec 6.8), its first point's before it and its last's after it included.
+#[test]
+fn level_1_automation_lanes_give_their_expected_values() {
+    let folder = level_case("l1/automation");
+    let doc = document_of(&folder);
+    fn lanes(tracks: &[tutti::Track], out: &mut Vec<tutti::AutomationLane>) {
+        for t in tracks {
+            out.extend(t.automation.iter().cloned());
+            lanes(&t.children, out);
+        }
+    }
+    let mut all = Vec::new();
+    lanes(&doc.tracks, &mut all);
+    let expected = expected_of(&folder);
+    let mut checked = 0;
+    for row in expected["values"].as_array().unwrap() {
+        let Some(id) = row["lane"].as_str() else {
+            continue;
+        };
+        let lane = all.iter().find(|l| l.id.as_str() == id).unwrap();
+        let tick = row["tick"].as_f64().unwrap();
+        let want = row["value"].as_f64().unwrap();
+        let got = lane.value_at(tick).unwrap();
+        assert!(
+            (got - want).abs() < 1e-12,
+            "{id} at {tick}: {got}, not {want}"
+        );
+        checked += 1;
+    }
+    assert!(checked > 0);
+}
+
 fn notes_given(doc: &Document, track: &tutti::Track) -> Vec<(u8, i64)> {
     let mut out: Vec<(u8, i64)> = tutti::play::reaching(doc, track)
         .iter()

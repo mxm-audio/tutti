@@ -1767,18 +1767,9 @@ fn snap(tick: f64) -> f64 {
 /// A curve's value at a tick (spec 6.8, and 6.7's expressions): `hold` keeps a point's value
 /// until the next point, `linear` runs to it. The fixtures ask nothing before a curve's first
 /// point or after its last, which the spec leaves unsaid.
+/// A curve's value at a tick, by the core's arithmetic (spec 6.8).
 fn curve_value(points: &[Point], tick: f64) -> f64 {
-    let i = points
-        .iter()
-        .rposition(|p| p.at as f64 <= tick)
-        .expect("a tick at or after the first point");
-    let p = &points[i];
-    match (p.curve.effective(), points.get(i + 1)) {
-        (Curve::Linear, Some(next)) => {
-            p.value + (next.value - p.value) * (tick - p.at as f64) / (next.at - p.at) as f64
-        }
-        _ => p.value,
-    }
+    time::curve_value(points, tick).expect("a curve with points")
 }
 
 fn point(at: i64, value: f64, curve: Curve) -> Point {
@@ -1963,7 +1954,7 @@ fn automation(ids: &mut Ids) -> Fixture {
     lane_rows(
         &map,
         &gain_lane,
-        &[0, SECOND - 1, SECOND, 2 * SECOND, 3 * SECOND],
+        &[0, SECOND - 1, SECOND, 2 * SECOND, 3 * SECOND, 4 * SECOND],
         &mut values,
     );
     gain.automation.push(gain_lane);
@@ -1988,7 +1979,7 @@ fn automation(ids: &mut Ids) -> Fixture {
     lane_rows(
         &map,
         &pan_lane,
-        &[b, b + SECOND - 1, b + SECOND, b + 2 * SECOND],
+        &[0, b, b + SECOND - 1, b + SECOND, b + 2 * SECOND],
         &mut values,
     );
     pan.automation.push(pan_lane);
@@ -2122,6 +2113,7 @@ fn automation(ids: &mut Ids) -> Fixture {
             3 * SECOND / 2,
             2 * SECOND,
             5 * SECOND / 2,
+            4 * SECOND,
         ],
         &mut values,
     );
@@ -2194,7 +2186,7 @@ fn automation(ids: &mut Ids) -> Fixture {
         name: "automation",
         project: p,
         expected: json!({
-            "what": "Channel targets, heard: each track sounds alone in its own seconds (no solo), and the master's RMS per output channel over each window is within 0.5 dB of these: gain held at 1, then a line from 0.5 to 0.25; pan held hard left, hard right, centre (a mono tone, equal power); mute a line from 0 to 1, muted from 0.5 on; a send's gain held at 1, then a line from 0.5 to 0, the source's fader down and its send pre-fader so only the return is heard (a stereo tone, left 0.5 and right 0.25). And every lane's value at these ticks, which is what a host gives its target, the plain value: a device target, and a promoted name resolving to a parameter of the device; a parameter event through a promoted name sets its parameter from the event's tick on, the snapshot's value before. The device's plugin is fictitious: its values are heard only through a plugin that shows them (the `plugin` case's reference CLAP, once there is one); until then a host checks its own evaluation against them.",
+            "what": "Channel targets, heard: each track sounds alone in its own seconds (no solo), and the master's RMS per output channel over each window is within 0.5 dB of these: gain held at 1, then a line from 0.5 to 0.25; pan held hard left, hard right, centre (a mono tone, equal power); mute a line from 0 to 1, muted from 0.5 on; a send's gain held at 1, then a line from 0.5 to 0, the source's fader down and its send pre-fader so only the return is heard (a stereo tone, left 0.5 and right 0.25). And every lane's value at these ticks, which is what a host gives its target, the plain value, its first point's before it and its last's after it (6.8): a device target, and a promoted name resolving to a parameter of the device; a parameter event through a promoted name sets its parameter from the event's tick on, the snapshot's value before. The device's plugin is fictitious: its values are heard only through a plugin that shows them (the `plugin` case's reference CLAP, once there is one); until then a host checks its own evaluation against them.",
             "rate": 48000,
             "tolerance_db": 0.5,
             "heard": heard_rows,

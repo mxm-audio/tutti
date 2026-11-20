@@ -406,6 +406,16 @@ designed from is `docs/research.md`.
   last part misses a folder link, which is the harder test. The target lies inside the case's
   copy, so a reader that follows links "only inside the folder" fails it too: the spec refuses
   every link.
+- **A lane's ends, one lane per target, and a part's events over a lane** (6.8, 2026-11-20),
+  from newDAWn's automation plan (its `plans/plan-automation.md`, reviewed by Pi; the owner said
+  go): before its first point a lane holds the first point's value and after its last the
+  last's, as Live, Bitwig and REAPER do and as the tempo map does after its last point; one
+  lane per target as it resolves, so a promoted name and its device parameter never fight, a
+  reader of a song from elsewhere playing the first by id and keeping both (a warning, since a
+  reader never refuses what it understands); and a part's `param` events win over a lane while
+  the part plays, from the part's first event for the parameter to its end, Bitwig's rule for a
+  clip's automation over the arranger's, so a pattern's steps stay exact wherever the part
+  goes, with no new data.
 - Decided against, one line each: per-object schema tags (bloat; the tree says what an object
   is); a JSON Schema in every project (the README and URLs do it; `archive` snapshots); `extras`
   beside `extensions` (one namespaced container); second-anchored positions in 1.0 (`bpm: null`

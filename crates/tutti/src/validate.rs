@@ -702,6 +702,7 @@ fn check_track(
             doc,
         );
     }
+    check_one_lane_per_target(r, p, t);
     // Renders.
     for (i, rd) in t.renders.iter().enumerate() {
         let rp = format!("{p}/renders/{i}");
@@ -1189,6 +1190,57 @@ fn check_render_files(r: &mut Report, doc: &Document) {
     }
 }
 
+/// One lane per target on a track, the target as it resolves (spec 6.8): a promoted name and
+/// the device parameter it names are one target. A reader plays the first by id of two and keeps
+/// both, so a second is a warning, never a refusal.
+fn check_one_lane_per_target(r: &mut Report, p: &str, t: &Track) {
+    let resolved = |target: &Target| -> Option<String> {
+        match (
+            &target.device,
+            &target.param,
+            &target.channel,
+            &target.parameter,
+        ) {
+            (Some(device), Some(param), None, None) => {
+                Some(format!("device {} {param}", device.as_str()))
+            }
+            (None, None, Some(channel), None) => Some(format!(
+                "channel {channel} {}",
+                target.to.as_ref().map(Id::as_str).unwrap_or("")
+            )),
+            (None, None, None, Some(name)) => Some(
+                match t.parameters.iter().find(|promoted| &promoted.name == name) {
+                    Some(promoted) => {
+                        format!("device {} {}", promoted.device.as_str(), promoted.param)
+                    }
+                    None => format!("parameter {name}"),
+                },
+            ),
+            _ => None,
+        }
+    };
+    let mut first: HashMap<String, &str> = HashMap::new();
+    for lane in &t.automation {
+        if let Some(key) = resolved(&lane.target) {
+            let id = lane.id.as_str();
+            first
+                .entry(key)
+                .and_modify(|held| *held = (*held).min(id))
+                .or_insert(id);
+        }
+    }
+    for (i, lane) in t.automation.iter().enumerate() {
+        if let Some(key) = resolved(&lane.target) {
+            if first[&key] != lane.id.as_str() {
+                r.warn(
+                    &format!("{p}/automation/{i}/target"),
+                    format!("a second lane for this target; {} plays", first[&key]),
+                );
+            }
+        }
+    }
+}
+
 fn check_lane(
     r: &mut Report,
     p: &str,
@@ -1467,6 +1519,40 @@ mod tests {
 
     fn errors(d: &Document) -> Vec<String> {
         validate(d).errors().map(|i| i.pointer.clone()).collect()
+    }
+
+    #[test]
+    fn a_second_lane_for_a_target_as_it_resolves_only_warns() {
+        let d = doc(r#", "tracks": [{"id": "trk_a",
+            "devices": [{"id": "dev_a", "role": "instrument", "plugin": "clap:x"}],
+            "parameters": [{"name": "cutoff", "device": "dev_a", "param": "7"}],
+            "automation": [
+                {"id": "aut_b", "target": {"parameter": "cutoff"}},
+                {"id": "aut_a", "target": {"device": "dev_a", "param": "7"}},
+                {"id": "aut_c", "target": {"channel": "gain"}},
+                {"id": "aut_d", "target": {"channel": "send", "to": "trk_a"}},
+                {"id": "aut_e", "target": {"channel": "gain"}}]}]"#);
+        let r = validate(&d);
+        assert!(r.is_valid(), "{:?}", r.issues);
+        // Read sorts the lanes by id: aut_a, aut_b, aut_c, aut_d, aut_e.
+        let second: Vec<(String, String)> = r
+            .warnings()
+            .filter(|w| w.message.contains("a second lane"))
+            .map(|w| (w.pointer.clone(), w.message.clone()))
+            .collect();
+        assert_eq!(
+            second,
+            [
+                (
+                    "/tracks/0/automation/1/target".to_owned(),
+                    "a second lane for this target; aut_a plays".to_owned()
+                ),
+                (
+                    "/tracks/0/automation/4/target".to_owned(),
+                    "a second lane for this target; aut_c plays".to_owned()
+                ),
+            ]
+        );
     }
 
     #[test]

@@ -102,7 +102,7 @@ fixture is made (a sine, a click, noise), never taken from anywhere.
 | 0 | `part-end` | A note outlasting its pattern: one part ends it at the part's end, a longer part lets it sound its whole length (6.6). |
 | 0 | `part-fades` | A part faded in and out, its fade-out half past its end, where the piece it cuts plays on: the RMS of each window (6.6). |
 | 0 | `preserve` | Unknown keys at the document, track and event level, an unknown event type, two extensions: read, write, equal (3.1). |
-| 1 | `automation` | Device and channel targets, hold and linear, through a promoted name. |
+| 1 | `automation` | Device and channel targets, hold and linear, through a promoted name; a lane's value before its first point and after its last. |
 | 1 | `sends` | A send to a return, pre- and post-fader, its RMS. |
 | 1 | `warps` | A three-point map against the same material unwarped. |
 | 1 | `expressions` | A per-note pitch curve heard as pitch. |

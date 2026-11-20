@@ -9,6 +9,11 @@ declared.
 The first version: the folder, the document, identity, time, the model, extensions and
 versioning, robustness, conformance.
 
+- 2026-11-20: a lane's value (6.8): held at its first point's value before it and its last's
+  after it, a lane with no points setting nothing; one lane per target on a track, the target as
+  it resolves, a reader playing the first by id of two; and a part's `param` events winning over
+  a lane for their parameter from the part's first event to its end (conformance `automation`
+  lists values before a lane's first point and after its last).
 - 2026-11-05: a part's `fade_in` and `fade_out` (6.6), shaped as a piece's, a gain over its
   audio pieces whose `outside` ticks sound past the part's edge, so parts butted at a cut
   crossfade; Level 0 plays them (conformance `part-fades`).
