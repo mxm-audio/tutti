@@ -66,7 +66,9 @@ sends and returns, solo through them (6.2), a folder's notes played on the instr
 (7.1), through its members' zones, with their chokes (6.12), automation lanes with every target form (6.8), multi-point maps (warps)
 followed and audio following tempo ramps (5.5), per-note expressions (6.7), parameter events
 through promoted names (6.8), the meter and key maps (5.3, 5.4), markers (6.9), a plugin's own
-files given to it from its folder (7.8).
+files given to it from its folder (7.8), a plugin's document kept as 7.9 says: restored where the
+program binds plugins to it (ARA), else its covered pieces played as placed, saying so, and an
+archive it can't restore written back unchanged.
 
 ### Level 2: round-trips
 

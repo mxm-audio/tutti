@@ -29,6 +29,7 @@ differs from the generator's output. Edit the schema, not this file. The normati
 | `master` | `master` |  |  |  |
 | `tracks` | array of `track` |  | `[]` | The top-level tracks in display order (spec 6.1). |
 | `scenes` | array of `scene` |  | `[]` | The clip launcher's scenes, in order (spec 6.10). |
+| `plugin_documents` | array of `plugin_document` |  | `[]` | What plugins keep for the whole project, ARA's archives, sorted by factory (spec 7.9). |
 | `extensions` | `extensions` |  |  |  |
 
 ## `generator`
@@ -243,7 +244,22 @@ The sidecar plugins/states/<sha256>.<kind> (spec 7.4).
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `sha256` | `sha256` | yes |  |  |
-| `kind` | string, `^[A-Za-z0-9]{1,8}$` | yes |  | clap, vstpreset, fxp, aupreset or lv2. |
+| `kind` | string, `^[A-Za-z0-9]{1,8}$` | yes |  | clap, vstpreset, fxp, aupreset or lv2 for a device; ara for a plugin document. |
+
+## `plugin_document`
+
+A plugin's document of the whole project (spec 7.9).
+
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `api` | string | yes |  | ara; an unknown one is kept and covers nothing. |
+| `factory` | string | yes |  | The ARA factory's factoryID. |
+| `plugins` | array of string | yes |  | The plugin ids (spec 7.2) whose devices work through it, sorted. |
+| `archive` | string | yes |  | The documentArchiveID the archive was written with. |
+| `name` | string |  | `""` | The plugin's plugInName. |
+| `version` | string |  | `""` | The factory's version when the archive was written. |
+| `state` | `state_ref` | yes |  |  |
+| `extensions` | `extensions` |  |  |  |
 
 ## `param`
 

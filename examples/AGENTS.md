@@ -46,6 +46,10 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
   the core's `play`; `part-fades` (Level 0, a part faded in and out, its fade-out half past its
   end and a butted part fading in from before its start, crossfading, 2026-11-05) last, its table
   the RMS of each tone under each linear ramp, the two summing in power.
+- **An object added later to a case generated before others takes an id aside**
+  (`Ids::aside`), outside the count, so the cases after it keep their ids: every-feature's
+  pitch editor and its plugin document (spec 7.9, 2026-11-24), the Loop track's render
+  holding the document in its fingerprint.
 - **A link is made by the runner, never committed**: git keeps no link on every system
   (Windows checks one out as a file). A case that needs one says so in its `expected.json`
   (`link`: `path` and `target`, the target relative to the link's folder), and every runner

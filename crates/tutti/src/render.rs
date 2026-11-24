@@ -10,7 +10,8 @@ use sha2::{Digest, Sha256};
 use crate::canon;
 use crate::id::Id;
 use crate::model::{
-    Channel, Device, Document, Event, Pattern, PatternRender, Render, Role, TempoPoint, Track,
+    Channel, Device, Document, Event, Pattern, PatternRender, PluginDocument, Render, Role,
+    TempoPoint, Track,
 };
 use crate::time::TempoMap;
 
@@ -284,10 +285,50 @@ fn maps(doc: &Document) -> (Value, Value, Value) {
     (field("tempo"), field("meter"), field("key"))
 }
 
+/// What covers a track's audio pieces (spec 7.9): the plugin document, its device that covers
+/// them, and the track that device is on.
+#[derive(Clone, Copy, Debug)]
+pub struct Covering<'a> {
+    pub document: &'a PluginDocument,
+    pub device: &'a Device,
+    pub track: &'a Track,
+}
+
+/// What covers the track's audio pieces (spec 7.9): on the track, then on each folder above it,
+/// nearest first, the first enabled device of any document; `None` where none does.
+pub fn covering<'a>(doc: &'a Document, track: &'a Track) -> Option<Covering<'a>> {
+    let above = folders_above(doc, &track.id);
+    std::iter::once(track)
+        .chain(above.into_iter().rev())
+        .find_map(|on| {
+            on.devices.iter().filter(|d| d.enabled).find_map(|device| {
+                doc.plugin_document_of(device).map(|document| Covering {
+                    document,
+                    device,
+                    track: on,
+                })
+            })
+        })
+}
+
+/// What a render of a covered track depends on of its document (spec 7.7): its api, factory and
+/// archive, and the covering device's track reduced as for a render of that device alone, so its
+/// settings, its automation and its parameter events count.
+fn document_dependency(doc: &Document, track: &Track) -> Option<Value> {
+    let covering = covering(doc, track)?;
+    let holder = reduced_track(covering.track, std::slice::from_ref(&covering.device.id));
+    Some(json!({
+        "api": covering.document.api,
+        "factory": covering.document.factory,
+        "archive": covering.document.state.sha256,
+        "track": serde_json::to_value(holder).expect("a track always serialises"),
+    }))
+}
+
 /// The descriptor a track render's fingerprint is over (spec 7.7): the track reduced to what a
 /// render of `devices` depends on; the folders above it whose notes reach it, when any; what the
-/// chokes on its notes depend on, when any member can choke them; `from` and `to`; the document's
-/// `ppq`, `tempo`, `meter` and `key`.
+/// chokes on its notes depend on, when any member can choke them; the plugin document covering
+/// it, when one does; `from` and `to`; the document's `ppq`, `tempo`, `meter` and `key`.
 pub fn render_descriptor(
     doc: &Document,
     track: &Track,
@@ -315,6 +356,10 @@ pub fn render_descriptor(
     if let Some((key, value)) = choke_dependencies(doc, track) {
         descriptor.insert(key.to_owned(), value);
     }
+    // What a plugin's document plays of its pieces (7.9).
+    if let Some(document) = document_dependency(doc, track) {
+        descriptor.insert("document".to_owned(), document);
+    }
     descriptor.insert("from".to_owned(), json!(from));
     descriptor.insert("to".to_owned(), json!(to));
     descriptor.insert("ppq".to_owned(), json!(doc.ppq));
@@ -336,8 +381,8 @@ pub fn render_fingerprint(
 }
 
 /// The descriptor a pattern render's fingerprint is over (spec 7.7): the track reduced, without
-/// its patterns, parts and automation; the pattern reduced; `from`, `to` and `bpm`; the
-/// document's `ppq`, `meter` and `key`.
+/// its patterns, parts and automation; the pattern reduced; the plugin document covering the
+/// track, when one does; `from`, `to` and `bpm`; the document's `ppq`, `meter` and `key`.
 pub fn pattern_render_descriptor(
     doc: &Document,
     track: &Track,
@@ -363,6 +408,9 @@ pub fn pattern_render_descriptor(
         "pattern".to_owned(),
         serde_json::to_value(p).expect("a pattern always serialises"),
     );
+    if let Some(document) = document_dependency(doc, track) {
+        descriptor.insert("document".to_owned(), document);
+    }
     descriptor.insert("from".to_owned(), json!(from));
     descriptor.insert("to".to_owned(), json!(to));
     descriptor.insert("bpm".to_owned(), json!(bpm));
@@ -532,6 +580,189 @@ mod tests {
             snare = pattern("sp", snare_notes),
         );
         read(json.as_bytes()).unwrap()
+    }
+
+    /// A folder Vocals holding Lead, each with a device of `clap:ed`, Lead's `lead_enabled`, and
+    /// `documents` as the document's `plugin_documents`; the folder's `lanes`.
+    fn edited(documents: &str, lead_enabled: bool, folder_device: &str) -> Document {
+        edited_with(documents, lead_enabled, folder_device, "")
+    }
+
+    fn edited_with(
+        documents: &str,
+        lead_enabled: bool,
+        folder_device: &str,
+        lanes: &str,
+    ) -> Document {
+        edited_at(documents, lead_enabled, folder_device, lanes, 0.5)
+    }
+
+    /// As [`edited_with`], the folder's parameter event on its editor's `amount` at `amount`.
+    fn edited_at(
+        documents: &str,
+        lead_enabled: bool,
+        folder_device: &str,
+        lanes: &str,
+        amount: f64,
+    ) -> Document {
+        let json = format!(
+            r#"{{"format": "tutti", "version": "1.0", "generator": {{"name": "t"}}, "ppq": 960,
+            "tempo": [{{"at": 0, "bpm": 120}}], "meter": [{{"at": 0, "numerator": 4, "denominator": 4}}],
+            "tracks": [{{"id": "vox", "name": "Vocals", "devices": [{folder_device}], "automation": [{lanes}],
+              "parameters": [{{"name": "amount", "device": "ed", "param": "1"}}],
+              "patterns": [{{"id": "vp", "length": 3840, "events": [
+                {{"type": "param", "id": "ve", "at": 0, "param": "amount", "value": {amount}}}]}}],
+              "parts": [{{"id": "vpp", "pattern": "vp", "at": 0, "length": 3840}}],
+              "children": [{{"id": "lead", "name": "Lead", "devices": [
+                {{"id": "eq", "role": "audio_effect", "plugin": "clap:eq"}},
+                {{"id": "own", "role": "audio_effect", "plugin": "clap:ed", "enabled": {lead_enabled}}}],
+                "patterns": [{{"id": "lp", "length": 3840}}]}}]}}],
+            "plugin_documents": [{documents}]}}"#
+        );
+        read(json.as_bytes()).unwrap()
+    }
+
+    const FOLDER_EDITOR: &str =
+        r#"{"id": "ed", "role": "audio_effect", "name": "Editor", "plugin": "clap:ed"}"#;
+
+    fn entry(api: &str, archive_sha: char) -> String {
+        format!(
+            r#"{{"api": "{api}", "factory": "f", "plugins": ["clap:ed"], "archive": "a.1",
+              "state": {{"sha256": "{}", "kind": "ara"}}}}"#,
+            archive_sha.to_string().repeat(64)
+        )
+    }
+
+    fn lead_fingerprint(doc: &Document) -> String {
+        render_fingerprint(doc, doc.track(&Id::from("lead")).unwrap(), &[], 0, 3840)
+    }
+
+    /// A plugin's document covers a track from the nearest enabled device of it (7.9), through
+    /// folders, and a render of the track holds the document's archive and that device (7.7): an
+    /// edit the plugin keeps stales it, and so does a change to the covering device, but not its
+    /// name; a document of an API this version doesn't know covers nothing.
+    #[test]
+    fn a_covered_tracks_render_holds_its_documents_archive_and_device() {
+        let plain = lead_fingerprint(&edited("", false, FOLDER_EDITOR));
+        let covered = edited(&entry("ara", 'a'), false, FOLDER_EDITOR);
+        let lead = covered.track(&Id::from("lead")).unwrap();
+        let c = covering(&covered, lead).unwrap();
+        assert_eq!(
+            (
+                c.document.factory.as_str(),
+                c.device.id.as_str(),
+                c.track.id.as_str()
+            ),
+            ("f", "ed", "vox")
+        );
+        let base = lead_fingerprint(&covered);
+        assert_ne!(base, plain, "covered");
+        let descriptor = render_descriptor(&covered, lead, &[], 0, 3840);
+        assert_eq!(descriptor["document"]["archive"], json!("a".repeat(64)));
+        let holder = &descriptor["document"]["track"];
+        assert_eq!(holder["devices"][0]["id"], json!("ed"));
+        assert!(holder["devices"][0].get("name").is_none());
+        // Its automation reaches what the plugin plays.
+        let lane = r#"{"id": "aut", "target": {"device": "ed", "param": "1"},
+            "points": [{"at": 0, "value": 0.5}]}"#;
+        assert_ne!(
+            base,
+            lead_fingerprint(&edited_with(&entry("ara", 'a'), false, FOLDER_EDITOR, lane))
+        );
+        // So do its parameter events, through a promoted name.
+        assert_ne!(
+            base,
+            lead_fingerprint(&edited_at(
+                &entry("ara", 'a'),
+                false,
+                FOLDER_EDITOR,
+                "",
+                0.25
+            ))
+        );
+        // A pattern render of a covered track holds the document too.
+        let pattern_fingerprint = |doc: &Document| {
+            let lead = doc.track(&Id::from("lead")).unwrap();
+            pattern_render_fingerprint(doc, lead, &lead.patterns[0], &[], 0, 3840, 120.0)
+        };
+        let pattern = pattern_fingerprint(&covered);
+        assert_ne!(
+            pattern,
+            pattern_fingerprint(&edited("", false, FOLDER_EDITOR))
+        );
+        assert_ne!(
+            pattern,
+            pattern_fingerprint(&edited(&entry("ara", 'b'), false, FOLDER_EDITOR))
+        );
+        // The plugin's edits, in a new archive.
+        assert_ne!(
+            base,
+            lead_fingerprint(&edited(&entry("ara", 'b'), false, FOLDER_EDITOR))
+        );
+        // The covering device's name is for display; what it is set to is not.
+        let renamed = FOLDER_EDITOR.replace("Editor", "Pitch");
+        assert_eq!(
+            base,
+            lead_fingerprint(&edited(&entry("ara", 'a'), false, &renamed))
+        );
+        let set = FOLDER_EDITOR.replace(
+            r#""plugin": "clap:ed""#,
+            r#""plugin": "clap:ed", "overrides": [{"param": "1", "value": 0.5}]"#,
+        );
+        assert_ne!(
+            base,
+            lead_fingerprint(&edited(&entry("ara", 'a'), false, &set))
+        );
+        // Off, it covers nothing; the track's own, enabled, is the nearest.
+        let off = FOLDER_EDITOR.replace(
+            r#""plugin": "clap:ed""#,
+            r#""plugin": "clap:ed", "enabled": false"#,
+        );
+        assert_eq!(
+            plain,
+            lead_fingerprint(&edited(&entry("ara", 'a'), false, &off))
+        );
+        let nearest = edited(&entry("ara", 'a'), true, FOLDER_EDITOR);
+        let lead = nearest.track(&Id::from("lead")).unwrap();
+        assert_eq!(covering(&nearest, lead).unwrap().device.id.as_str(), "own");
+        // An API this version doesn't know.
+        let unknown = edited(&entry("future", 'a'), false, FOLDER_EDITOR);
+        assert!(covering(&unknown, unknown.track(&Id::from("lead")).unwrap()).is_none());
+        assert_eq!(plain, lead_fingerprint(&unknown));
+    }
+
+    /// A device is the document's listing its own plugin, else its first alias one lists (7.9).
+    #[test]
+    fn a_device_is_the_document_of_its_own_plugin_before_an_aliases() {
+        let doc = read(
+            br#"{"format": "tutti", "version": "1.0", "generator": {"name": "t"}, "ppq": 960,
+            "tempo": [{"at": 0, "bpm": 120}], "meter": [{"at": 0, "numerator": 4, "denominator": 4}],
+            "plugin_documents": [
+              {"api": "ara", "factory": "f", "plugins": ["vst3:AB"], "archive": "a",
+               "state": {"sha256": "1111111111111111111111111111111111111111111111111111111111111111", "kind": "ara"}},
+              {"api": "ara", "factory": "g", "plugins": ["clap:ed"], "archive": "a",
+               "state": {"sha256": "2222222222222222222222222222222222222222222222222222222222222222", "kind": "ara"}}]}"#,
+        )
+        .unwrap();
+        let device = |plugin: &str, aliases: &[&str]| {
+            let mut d = Device::new(Id::from("d"), "audio_effect", plugin);
+            d.aliases = aliases
+                .iter()
+                .map(|a| crate::model::Alias {
+                    plugin: (*a).to_owned(),
+                    state_compatible: false,
+                    unknown: Unknown::new(),
+                })
+                .collect();
+            d
+        };
+        let of = |d: &Device| doc.plugin_document_of(d).map(|e| e.factory.clone());
+        assert_eq!(of(&device("clap:ed", &["vst3:AB"])), Some("g".to_owned()));
+        assert_eq!(
+            of(&device("clap:x", &["clap:y", "vst3:AB"])),
+            Some("f".to_owned())
+        );
+        assert_eq!(of(&device("clap:x", &[])), None);
     }
 
     fn open_fingerprint(doc: &Document) -> String {

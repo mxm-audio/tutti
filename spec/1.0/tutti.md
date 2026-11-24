@@ -223,6 +223,7 @@ After the manifest, in this order:
 | `master` | object | no (default: its defaults) | The master channel and its devices (6.3). |
 | `tracks` | array of track | no (default `[]`) | The top-level tracks in display order (6.1). |
 | `scenes` | array of scene | no (default `[]`) | The clip launcher's scenes (6.10). |
+| `plugin_documents` | array of plugin document | no (default `[]`) | What plugins keep for the whole project, ARA's archives (7.9). |
 | `extensions` | object | no (default `{}`) | Vendor data on the document (8.1). |
 
 ## 4. Defaults and what is written
@@ -716,9 +717,10 @@ A device's state is a sidecar file `plugins/states/<sha256>.<kind>`, named by th
 content, so an unchanged state is never written twice and a state is found by its hash. `kind`
 names the bytes' convention: `clap` (the raw stream `clap.state` saves), `vstpreset` (Steinberg's
 container, which carries the class id and the component and controller chunks), `fxp`, `aupreset`
-(a property list), `lv2` (a state bundle's Turtle, reserved). A state of kind `K` MUST be fed only
-to a plugin reached through `K`'s own ABI, or through an alias marked `state_compatible`; anything
-else is garbage, usually silently.
+(a property list), `lv2` (a state bundle's Turtle, reserved), `ara` (an ARA plugin's document
+archive, a plugin document's and never a device's, 7.9). A state of kind `K` MUST be fed only
+to a plugin reached through `K`'s own ABI, or through an alias marked `state_compatible`, and an
+`ara` state only to its entry's document; anything else is garbage, usually silently.
 
 A plugin's own files, beyond its state, are its device's folder, `plugins/files/<device id>/`
 (7.8).
@@ -737,7 +739,8 @@ A plugin's own files, beyond its state, are its device's folder, `plugins/files/
 A reader that cannot load a device's plugin:
 
 1. keeps the device object, its state file and its snapshot untouched, and the state file
-   stays referred to;
+   stays referred to; so does the entry of a plugin document whose plugin it is (7.9), and its
+   archive;
 2. plays the track, where a current track render covers the time, from that render, when it
    stands in (7.7) for that device and for every other device of the track it cannot load, and
    runs the devices after the render's last itself; where no track render does, it MAY play a
@@ -771,7 +774,9 @@ this version does not know (7.1 bypasses it). Any other list is valid, and `[]` 
 track's audio pieces as placed, its notes sounding nowhere. A render is always **pre-fader**: the
 chain's output before the channel's gain, pan and mute and before any send, never including
 what other tracks feed it. A track render includes the notes its track receives from its
-folders (7.1). A folder track's render and a return's are out of 1.0: their inputs come from
+folders (7.1). A piece a plugin document covers is in every render as the plugin plays it
+(7.9), whichever devices the render lists: the plugin plays it as the track's source, as an
+instrument plays notes. A folder track's render and a return's are out of 1.0: their inputs come from
 other tracks. So is a pattern render of a folder's pattern, whose notes play on its members.
 
 **Standing in.** A render *stands in* for the devices it lists when they are the first devices
@@ -857,7 +862,13 @@ changes when its notes stop stales it, and one that doesn't, doesn't; where one 
 on those members can't be worked out from the document, and the key is `"choke_members"`
 instead: those members, the outermost folder's first, each folder's in its order, each with
 every track inside it as `children`, reduced as a track is with its enabled note effects and
-instruments standing for the listed devices;
+instruments standing for the listed devices; and one key more for a track a plugin document
+covers (7.9): `"document"`, `{"api": <its api>, "factory": <its factory>, "archive": <its
+state's sha256>, "track": <the track the covering device is on, reduced (below) as for a render
+listing that device alone>}`, wherever the covering device is, on the track or on a folder above
+it, so an edit the plugin keeps in its document, or a change to that device, its automation or
+its parameter events, stales the render; the whole archive is in it, so an edit anywhere in the
+document stales every render the document covers. A track no document covers has no such key;
 
 and for a pattern render:
 
@@ -866,6 +877,8 @@ and for a pattern render:
  "pattern": <the pattern, reduced>, "from": <from>, "to": <to>, "bpm": <bpm>,
  "ppq": <ppq>, "meter": <the meter map>, "key": <the key map>}
 ```
+
+with `"document"` as a track render has it, for a track a plugin document covers;
 
 The track, *reduced*, is the track object without what the file cannot depend on:
 
@@ -911,6 +924,63 @@ How a plugin's outside files get into the folder is the host's and the plugin's 
 the format's: CLAP's resource-directory extension lets a host give a plugin its folder and ask
 it to collect what it uses; a plugin without such an extension keeps absolute paths in its
 state, and its project travels only as far as those paths. A writer SHOULD say which it got.
+
+### 7.9 A plugin's document
+
+Some plugins keep data for the whole project rather than for one device. **ARA** (Celemony's
+Audio Random Access, version 2.0 and later) is the one this version knows: through it a plugin,
+a pitch editor say, reads the project's recordings and keeps its edits of them, in one archive
+per plugin per project that every device of that plugin shares. `plugin_documents` lists them,
+one entry per plugin, sorted by `factory`:
+
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `api` | string | yes | | `ara`. An entry of an API this version does not know is kept whole and written back (8.2), and covers nothing. |
+| `factory` | string | yes | | The ARA factory's `factoryID`. At most one entry per `api` and `factory`. |
+| `plugins` | array of string | yes | | The plugin ids (7.2) whose devices work through the document, at least one, sorted, each at most once and in no other entry of the same `api`. |
+| `archive` | string | yes | | The `documentArchiveID` the archive was written with. |
+| `name` | string | no | `""` | The plugin's `plugInName`, to show when it is missing. |
+| `version` | string | no | `""` | The factory's `version` when the archive was written. |
+| `state` | object | yes | | `{sha256, kind}`, kind `ara`: the sidecar `plugins/states/<sha256>.ara` (7.4), the bytes the plugin's `storeObjectsToArchive` wrote, whole. |
+| `extensions` | object | no | `{}` | (8.1) |
+
+**What a document covers.** A device is the document's whose `plugins` lists the device's own
+`plugin`, else the first of its `aliases` that an entry lists. On each track, the first enabled device that is any
+document's covers the track's audio pieces (6.7) and those of every track inside it, unless a
+track nearer the pieces has such a device of its own: the nearest wins. Any other device of a
+document on the track is a plain device, and a disabled one covers nothing. The covering device
+plays the covered pieces in place of them, as the track's source, before the chain's audio
+effects; at its own place in the chain it passes its audio through. Each covered piece keeps its
+gain, polarity, channel mode, fades and its part's fades (5.5, 6.6), applied to what the plugin
+plays for it. A reader that does not bind plugins to their documents, or lacks the plugin, plays
+the covered pieces as placed, and says so.
+
+**Persistent ids.** An archive names the objects it holds by the persistent ids its host gave
+them, so a host restoring it gives each the same:
+
+- an **audio source**, one recording file: its SHA-256 (3.4), 64 lower-case hexadecimal digits;
+- an **audio modification**, the pieces of one pattern (6.5) playing one recording, which share
+  their edits as they share the pattern: `<pattern id>:<sha256>`.
+
+*Worked example*: pattern `pat-01` holds two pieces of `audio/Lead.wav`, whose SHA-256 is
+`9f86d0…0a08` (64 digits), and is played by three parts. The document holds one source,
+`9f86d0…0a08`, and one modification, `pat-01:9f86d0…0a08`: the three parts and both pieces share
+the plugin's edits. A copy of the pattern, `pat-02`, is a modification of its own,
+`pat-02:9f86d0…0a08`; a host MAY start it from `pat-01`'s (ARA's `cloneAudioModification`) so the
+edits carry over.
+
+**Reading.** A host restores an entry's archive (`restoreObjectsFromArchive`) after making the
+document's sources and modifications with these ids, before binding a device to it. An archive
+the host cannot restore is **kept as read, with its file, and written back unchanged** for as
+long as the project is open, never stored over: one whose plugin is missing; one whose `archive`
+the plugin neither writes nor lists among those it reads (`compatibleDocumentArchiveIDs`); one
+the plugin refuses. A program that cannot read it never loses the plugin's edits.
+
+**Writing.** A host stores each document it holds (`storeObjectsToArchive`, outside an edit) at
+every save, the bytes a new sidecar and the entry's `archive`, `name` and `version` the
+factory's; a store that fails keeps the entry as it was. An entry stays while the project carries
+it, whatever devices remain, since an undo may bring one back: a program removes it only on
+purpose.
 
 ## 8. Extensions, unknown data and versions
 
@@ -975,8 +1045,9 @@ The conformance fixtures include hostile projects for each of these (`conformanc
 ## 10. Reading and writing, in short
 
 A **reader**: opens the one `.tutti` file; checks 3.1 and 9; applies defaults (4); resolves ids;
-keeps everything it does not know; plays what it can, telling the user what it does not honour
-(a missing plugin, a required extension, a feature above its level); never deletes.
+keeps everything it does not know, and a plugin document it cannot restore (7.9); plays what it
+can, telling the user what it does not honour (a missing plugin, a required extension, a feature
+above its level); never deletes.
 
 A **writer**: emits the pretty form (3.1) with defaults left out (4); keeps every id it read and
 gives its new objects ids of its own form (5.1); writes every file it refers to inside the folder

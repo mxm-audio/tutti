@@ -7,7 +7,7 @@ unknown fields and extensions kept), reading a document in any form, writing the
 form and the JCS (RFC 8785) bytes equality and fingerprints are over, `validate` (what the schema
 can't say), the arithmetic the spec defines (ticks to seconds through the tempo map and back,
 an audio piece's placement and playback rate, a value curve's value at a tick (`time::curve_value`, `AutomationLane::value_at`)), renders (`render.rs`: the two fingerprints over
-what a render holds, the notes a track's folders give it among them (`folders_above`), the length its file must have, the signal order, what a render stands in
+what a render holds, the notes a track's folders give it among them (`folders_above`), the plugin document covering it (`covering`, spec 7.9), the length its file must have, the signal order, what a render stands in
 for, the two device lists without and with effects, every render's state), what plays
 (`play.rs`: a track's notes from its parts, the notes reaching an instrument through its
 folders' members' zones, and the chokes, each voice alone, the reference a conformance fixture's

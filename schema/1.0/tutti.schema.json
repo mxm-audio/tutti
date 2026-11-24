@@ -27,6 +27,7 @@
     "master": { "$ref": "#/$defs/master" },
     "tracks": { "type": "array", "items": { "$ref": "#/$defs/track" }, "default": [], "description": "The top-level tracks in display order (spec 6.1)." },
     "scenes": { "type": "array", "items": { "$ref": "#/$defs/scene" }, "default": [], "description": "The clip launcher's scenes, in order (spec 6.10)." },
+    "plugin_documents": { "type": "array", "items": { "$ref": "#/$defs/plugin_document" }, "default": [], "description": "What plugins keep for the whole project, ARA's archives, sorted by factory (spec 7.9)." },
     "extensions": { "$ref": "#/$defs/extensions" }
   },
   "$defs": {
@@ -274,7 +275,22 @@
       "description": "The sidecar plugins/states/<sha256>.<kind> (spec 7.4).",
       "properties": {
         "sha256": { "$ref": "#/$defs/sha256" },
-        "kind": { "type": "string", "pattern": "^[A-Za-z0-9]{1,8}$", "description": "clap, vstpreset, fxp, aupreset or lv2." }
+        "kind": { "type": "string", "pattern": "^[A-Za-z0-9]{1,8}$", "description": "clap, vstpreset, fxp, aupreset or lv2 for a device; ara for a plugin document." }
+      }
+    },
+    "plugin_document": {
+      "type": "object",
+      "required": ["api", "factory", "plugins", "archive", "state"],
+      "description": "A plugin's document of the whole project (spec 7.9).",
+      "properties": {
+        "api": { "type": "string", "minLength": 1, "description": "ara; an unknown one is kept and covers nothing." },
+        "factory": { "type": "string", "minLength": 1, "description": "The ARA factory's factoryID." },
+        "plugins": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true, "description": "The plugin ids (spec 7.2) whose devices work through it, sorted." },
+        "archive": { "type": "string", "minLength": 1, "description": "The documentArchiveID the archive was written with." },
+        "name": { "type": "string", "default": "", "description": "The plugin's plugInName." },
+        "version": { "type": "string", "default": "", "description": "The factory's version when the archive was written." },
+        "state": { "$ref": "#/$defs/state_ref" },
+        "extensions": { "$ref": "#/$defs/extensions" }
       }
     },
     "param": {

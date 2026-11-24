@@ -314,6 +314,61 @@ pub fn validate(doc: &Document) -> Report {
             r.error(&format!("{p}/path"), "listed twice");
         }
     }
+    // Plugin documents (7.9): one per api and factory, each its plugins, each plugin in one, and
+    // its archive.
+    let mut documents = HashSet::new();
+    let mut listed = HashSet::new();
+    for (i, d) in doc.plugin_documents.iter().enumerate() {
+        let p = format!("/plugin_documents/{i}");
+        if d.api != crate::ARA_API {
+            r.warn(
+                &format!("{p}/api"),
+                format!(
+                    "{:?} is not an API this version knows; kept, covering nothing",
+                    d.api
+                ),
+            );
+        }
+        if d.factory.is_empty() {
+            r.error(&format!("{p}/factory"), "empty");
+        }
+        if !documents.insert((d.api.as_str(), d.factory.as_str())) {
+            r.error(&format!("{p}/factory"), "listed twice");
+        }
+        if d.plugins.is_empty() {
+            r.error(&format!("{p}/plugins"), "empty: at least one plugin");
+        }
+        let mut plugins = HashSet::new();
+        for (j, plugin) in d.plugins.iter().enumerate() {
+            check_plugin_id(&mut r, &format!("{p}/plugins/{j}"), plugin);
+            if !plugins.insert(plugin.as_str()) {
+                r.error(&format!("{p}/plugins/{j}"), "listed twice");
+            } else if !listed.insert((d.api.as_str(), plugin.as_str())) {
+                r.error(
+                    &format!("{p}/plugins/{j}"),
+                    "listed by another plugin document too",
+                );
+            }
+        }
+        if d.archive.is_empty() {
+            r.error(&format!("{p}/archive"), "empty");
+        }
+        if !is_sha256(&d.state.sha256) {
+            r.error(
+                &format!("{p}/state/sha256"),
+                "not 64 lower-case hexadecimal digits",
+            );
+        }
+        if d.api == crate::ARA_API && d.state.kind != crate::ARA_STATE_KIND {
+            r.error(
+                &format!("{p}/state/kind"),
+                format!("an ARA archive is of kind {:?}", crate::ARA_STATE_KIND),
+            );
+        } else if !is_file_name(&format!("{}.{}", d.state.sha256, d.state.kind)) {
+            r.error(&format!("{p}/state"), "does not name a file");
+        }
+        check_extensions(&mut r, &p, &d.extensions, doc);
+    }
     let mut dep_ids = HashSet::new();
     for (i, d) in doc.dependencies.iter().enumerate() {
         let p = format!("/dependencies/{i}");
@@ -777,7 +832,12 @@ fn check_device(r: &mut Report, p: &str, d: &Device, doc: &Document) {
                 "not 64 lower-case hexadecimal digits",
             );
         }
-        if !STATE_KINDS.contains(&s.kind.as_str()) {
+        if s.kind == crate::ARA_STATE_KIND {
+            r.error(
+                &format!("{p}/state/kind"),
+                "an ARA archive is a plugin document's (7.9), never a device's state",
+            );
+        } else if !STATE_KINDS.contains(&s.kind.as_str()) {
             r.warn(
                 &format!("{p}/state/kind"),
                 format!("{:?} is not a state kind this version knows", s.kind),
@@ -1553,6 +1613,52 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    /// A plugin document (7.9): one per api and factory, at least one plugin, each once and in no
+    /// other entry, an archive id, an ARA archive of kind `ara`, which no device's state may be;
+    /// read sorts the entries by factory and their plugins.
+    #[test]
+    fn a_plugin_document_is_one_per_factory_and_its_archive_is_never_a_devices() {
+        let sha = "a".repeat(64);
+        let entry = |factory: &str, plugins: &str, kind: &str| {
+            format!(
+                r#"{{"api": "ara", "factory": "{factory}", "plugins": [{plugins}], "archive": "x.1",
+                  "state": {{"sha256": "{sha}", "kind": "{kind}"}}}}"#
+            )
+        };
+        let d = doc(&format!(
+            r#", "plugin_documents": [{}, {}]"#,
+            entry("g", r#""clap:b", "clap:a""#, "ara"),
+            entry("f", r#""clap:c""#, "ara")
+        ));
+        let r = validate(&d);
+        assert!(r.is_valid(), "{:?}", r.issues);
+        assert_eq!(d.plugin_documents[0].factory, "f");
+        assert_eq!(d.plugin_documents[1].plugins, ["clap:a", "clap:b"]);
+        let d = doc(&format!(
+            r#", "plugin_documents": [{}, {}, {}, {}]"#,
+            entry("f", r#""clap:a""#, "ara"),
+            entry("f", r#""clap:b""#, "ara"),
+            entry("g", "", "ara"),
+            // Sorted on reading: clap:a (another entry's), clap:c, clap:c.
+            entry("h", r#""clap:c", "clap:c", "clap:a""#, "clap")
+        ));
+        assert_eq!(
+            errors(&d),
+            [
+                "/plugin_documents/1/factory",
+                "/plugin_documents/2/plugins",
+                "/plugin_documents/3/plugins/0",
+                "/plugin_documents/3/plugins/2",
+                "/plugin_documents/3/state/kind",
+            ]
+        );
+        let d = doc(&format!(
+            r#", "tracks": [{{"id": "t", "devices": [{{"id": "d", "role": "audio_effect",
+                "plugin": "clap:a", "state": {{"sha256": "{sha}", "kind": "ara"}}}}]}}]"#
+        ));
+        assert_eq!(errors(&d), ["/tracks/0/devices/0/state/kind"]);
     }
 
     #[test]

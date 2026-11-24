@@ -298,6 +298,19 @@ designed from is `docs/research.md`.
   every part's notes at once); its `outside` lets the part sound past its edge, each piece it
   cuts playing on through its handle, which is what makes two butted parts crossfade, on one
   track or on two. A looped part fades at its own edges, never at each repetition.
+- **2026-11-23, the owner:** **a plugin's document is the format's** (7.9; "Add it to tutti",
+  asked where newDAWn should keep an ARA plugin's archive). ARA's edits change how the song
+  sounds, so they are the project's data, not a program's private files: every reader keeps
+  them, a copy carries them, the index knows them. The archive is one per plugin per project
+  (ARA's document controller is the plugin's side of one host document), so it lives on the
+  document, beside a device's state as a sidecar of a new kind, `ara`, and never on a device:
+  two devices of one plugin share it. Its persistent ids are stated (a source its file's hash, a
+  modification its pattern's id and that hash) so another host restores the same archive, and
+  a modification is a pattern's, not a piece's, as parts sharing a pattern share its edits. An
+  archive a program can't restore is written back unchanged, as unknown data is: the edits
+  outlive a machine without the plugin. A render of a covered track holds the whole archive in
+  its fingerprint, with the covering device: the archive is opaque, so an edit anywhere in it
+  stales every render it covers, coarse but never stale-and-current at once.
 
 ## Design choices and what they were weighed against
 

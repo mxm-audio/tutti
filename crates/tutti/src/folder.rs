@@ -347,7 +347,7 @@ impl Store for MemoryStore {
 }
 
 /// Every file the document refers to, as references, in order of first use: audio pieces'
-/// files, devices' states, track renders, pattern renders.
+/// files, devices' states, track renders, pattern renders, then plugin documents' archives.
 pub fn referenced_files(doc: &Document) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut push = |r: String| {
@@ -383,6 +383,9 @@ pub fn referenced_files(doc: &Document) -> Vec<String> {
                 push(r.file.clone());
             }
         }
+    }
+    for d in &doc.plugin_documents {
+        push(d.state.path());
     }
     out
 }

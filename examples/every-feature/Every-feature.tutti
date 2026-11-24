@@ -16,13 +16,15 @@
     {"path": "audio/Pad-220.wav", "sha256": "1bb532bc8670e2f49644c119afa82f6197270d40c6245aa8958622aa09849593", "bytes": 132344},
     {"path": "plugins/files/dev_01K742SG2TB9D000000000002T/presets/Init.txt", "sha256": "4645da8fbdfaaa0c562db3ca4007c1e683a56a628ac6a8dd93f571f7d453667b", "bytes": 11},
     {"path": "plugins/states/2e783022508ce1b4eb42266e2e4ca6455892d14425db64b4c4129a04475bd03e.clap", "sha256": "2e783022508ce1b4eb42266e2e4ca6455892d14425db64b4c4129a04475bd03e", "bytes": 41},
+    {"path": "plugins/states/2ed6d345e3b5c6339b5f2f6c47a459d8dd5a894ed10293234c3308892a83447c.ara", "sha256": "2ed6d345e3b5c6339b5f2f6c47a459d8dd5a894ed10293234c3308892a83447c", "bytes": 42},
     {"path": "renders/Bass_dry.wav", "sha256": "69ed39c953f0a3351e2d356aa1397462059bd0aaeea31bd4773bad4522a9d201", "bytes": 176596},
     {"path": "renders/Bass_wet.wav", "sha256": "63a3e6e23fb4cb237b1ee889f7cf2dca1d3a6eb4e7ee2d312bdfc7533147ec3e", "bytes": 176596},
     {"path": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "bytes": 88320},
     {"path": "renders/Verse-bass_120.wav", "sha256": "3be45e0b8fe1c5abf53964397532cf63baba6f5e84e1850c0a9d845735956a34", "bytes": 32044}
   ],
   "dependencies": [
-    {"id": "clap:dk.mxm.mxm-mono-01", "kind": "plugin", "name": "mxm-mono-01", "vendor": "MXM", "version": "0.1.1", "url": "https://github.com/mxm-audio/mxm-mono-01", "repository": "https://github.com/mxm-audio/mxm-mono-01.git", "commit": "0000000000000000000000000000000000000000", "license": "GPL-3.0-or-later", "formats": ["clap", "vst3"], "platforms": ["windows", "macos", "linux"]}
+    {"id": "clap:dk.mxm.mxm-mono-01", "kind": "plugin", "name": "mxm-mono-01", "vendor": "MXM", "version": "0.1.1", "url": "https://github.com/mxm-audio/mxm-mono-01", "repository": "https://github.com/mxm-audio/mxm-mono-01.git", "commit": "0000000000000000000000000000000000000000", "license": "GPL-3.0-or-later", "formats": ["clap", "vst3"], "platforms": ["windows", "macos", "linux"]},
+    {"id": "clap:org.example.pitch-editor", "kind": "plugin", "name": "Example pitch editor"}
   ],
   "metadata": {
     "title": "Every feature",
@@ -298,6 +300,14 @@
           {"to": "trk_01K742SG3VB9D000000000003V", "gain": 0.15}
         ]
       },
+      "devices": [
+        {
+          "id": "dev_01K743R0J1B9D000000000YGJ1",
+          "role": "audio_effect",
+          "name": "Example pitch editor",
+          "plugin": "clap:org.example.pitch-editor"
+        }
+      ],
       "patterns": [
         {
           "id": "pat_01K742SG3GB9D000000000003G",
@@ -322,7 +332,7 @@
         {"id": "prt_01K742SG4BB9D000000000004B", "pattern": "pat_01K742SG4AB9D000000000004A", "at": 7680, "length": 23040, "fade_in": {"length": 240, "shape": "equal_power"}, "fade_out": {"length": 480, "outside": 120}}
       ],
       "renders": [
-        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "8756d956eb07a12a4bbc732368a0717aaca9117817d8d4b39730ab55d54bc280"}
+        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "76510f268dbd3019374ccb0428a8bcf441acac6a3f1662e05d1ad79b6589fa43"}
       ]
     },
     {
@@ -376,6 +386,9 @@
   "scenes": [
     {"id": "scn_01K742SG3ZB9D000000000003Z", "name": "Verse"},
     {"id": "scn_01K742SG40B9D0000000000040", "name": "Chorus"}
+  ],
+  "plugin_documents": [
+    {"api": "ara", "factory": "org.example.pitch-editor.factory", "plugins": ["clap:org.example.pitch-editor"], "archive": "org.example.pitch-editor.archive.1", "name": "Example pitch editor", "version": "1.0.0", "state": {"sha256": "2ed6d345e3b5c6339b5f2f6c47a459d8dd5a894ed10293234c3308892a83447c", "kind": "ara"}}
   ],
   "extensions": {
     "org.example.lyrics": {

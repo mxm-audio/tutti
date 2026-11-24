@@ -206,6 +206,17 @@ impl Ids {
             0x5A5A_0000_0000_0000_0000 + self.n as u128,
         )
     }
+
+    /// The `n`th id outside the count: for what a case generated before others gains later, so
+    /// the ids of every case after it stay as they were.
+    fn aside(prefix: &str, n: u64) -> Id {
+        let n = 1_000_000 + n;
+        Id::ulid(
+            prefix,
+            1_760_000_000_000 + n,
+            0x5A5A_0000_0000_0000_0000 + n as u128,
+        )
+    }
 }
 
 // --- audio made, never taken ----------------------------------------------------------------------
@@ -1077,7 +1088,34 @@ fn every_feature(ids: &mut Ids) -> Project {
     faded.fade_in = Some(fade(240, 0, "equal_power"));
     faded.fade_out = Some(fade(480, 120, "linear"));
     loop_track.parts.push(faded);
-    // A track without devices: its render holds its audio as placed, `devices` empty.
+    // A pitch editor working through its document (7.9) covers the track's pieces, its archive
+    // the project's; added after the cases that follow were, so its id is aside.
+    loop_track.devices.push(Device {
+        id: Ids::aside("dev", 1),
+        role: "audio_effect".to_owned(),
+        name: "Example pitch editor".to_owned(),
+        plugin: "clap:org.example.pitch-editor".to_owned(),
+        aliases: Vec::new(),
+        state: None,
+        params: Vec::new(),
+        overrides: Vec::new(),
+        enabled: true,
+        extensions: Extensions::new(),
+        unknown: Unknown::new(),
+    });
+    let archive = b"org.example.pitch-editor archive: no edits".to_vec();
+    let mut document = PluginDocument::ara(
+        "org.example.pitch-editor.factory",
+        vec!["clap:org.example.pitch-editor".to_owned()],
+        "org.example.pitch-editor.archive.1",
+        &sha256_hex(&archive),
+    );
+    document.name = "Example pitch editor".to_owned();
+    document.version = "1.0.0".to_owned();
+    let archive_reference = document.state.path();
+    d.plugin_documents.push(document);
+    // Its render lists no devices: its audio as placed, as the pitch editor plays it, the
+    // archive and the editor in its fingerprint (7.7).
     let loop_track_clone = loop_track.clone();
     let (loop_render, loop_render_bytes) = track_render(
         d,
@@ -1093,6 +1131,7 @@ fn every_feature(ids: &mut Ids) -> Project {
     d.tracks.insert(0, folder);
     p.add_file("audio/Pad-220.wav", pad_bytes);
     p.add_file("renders/Loop_000.wav", loop_render_bytes);
+    p.add_file(&archive_reference, archive);
     for (file, bytes) in stems {
         p.add_file(file, bytes);
     }

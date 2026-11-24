@@ -123,6 +123,8 @@ pub struct Document {
     pub tracks: Vec<Track>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenes: Vec<Scene>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plugin_documents: Vec<PluginDocument>,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
     pub extensions: Extensions,
     #[serde(flatten)]
@@ -164,6 +166,7 @@ impl Document {
             master: Master::default(),
             tracks: Vec::new(),
             scenes: Vec::new(),
+            plugin_documents: Vec::new(),
             extensions: Extensions::new(),
             unknown: Unknown::new(),
         }
@@ -184,6 +187,11 @@ impl Document {
         self.dependencies.sort_by(|a, b| a.id.cmp(&b.id));
         self.markers.sort_by(|a, b| a.id.cmp(&b.id));
         self.scenes.sort_by(|a, b| a.id.cmp(&b.id));
+        for document in &mut self.plugin_documents {
+            document.plugins.sort();
+        }
+        self.plugin_documents
+            .sort_by(|a, b| (&a.factory, &a.api).cmp(&(&b.factory, &b.api)));
         self.master.normalise();
         for track in &mut self.tracks {
             track.normalise();
@@ -1456,6 +1464,65 @@ pub struct Target {
     pub parameter: Option<String>,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+/// The API of a plugin document this version knows (spec 7.9): ARA's.
+pub const ARA_API: &str = "ara";
+/// The state kind of an ARA archive (spec 7.4, 7.9).
+pub const ARA_STATE_KIND: &str = "ara";
+
+/// What a plugin keeps for the whole project (spec 7.9): ARA's archive, one per plugin.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PluginDocument {
+    pub api: String,
+    pub factory: String,
+    pub plugins: Vec<String>,
+    pub archive: String,
+    #[serde(default, skip_serializing_if = "is_empty_string")]
+    pub name: String,
+    #[serde(default, skip_serializing_if = "is_empty_string")]
+    pub version: String,
+    pub state: StateRef,
+    #[serde(default, skip_serializing_if = "Extensions::is_empty")]
+    pub extensions: Extensions,
+    #[serde(flatten)]
+    pub unknown: Unknown,
+}
+
+impl PluginDocument {
+    /// An ARA plugin's document: its factory, the plugins whose devices work through it, and its
+    /// archive's id and sidecar, unnamed and of no version.
+    pub fn ara(factory: &str, plugins: Vec<String>, archive: &str, sha256: &str) -> Self {
+        Self {
+            api: ARA_API.to_owned(),
+            factory: factory.to_owned(),
+            plugins,
+            archive: archive.to_owned(),
+            name: String::new(),
+            version: String::new(),
+            state: StateRef {
+                sha256: sha256.to_owned(),
+                kind: ARA_STATE_KIND.to_owned(),
+                unknown: Unknown::new(),
+            },
+            extensions: Extensions::new(),
+            unknown: Unknown::new(),
+        }
+    }
+}
+
+impl Document {
+    /// The plugin document a device works through (spec 7.9): the one listing its own plugin,
+    /// else the one listing its first alias that one lists; `None` for a device of no document.
+    /// Only an API this version knows covers anything.
+    pub fn plugin_document_of(&self, device: &Device) -> Option<&PluginDocument> {
+        let listing = |plugin: &String| {
+            self.plugin_documents
+                .iter()
+                .find(|entry| entry.api == ARA_API && entry.plugins.contains(plugin))
+        };
+        listing(&device.plugin).or_else(|| device.aliases.iter().find_map(|a| listing(&a.plugin)))
+    }
 }
 
 /// A scene of the clip launcher (spec 6.10).

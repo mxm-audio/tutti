@@ -1137,7 +1137,8 @@ fn keep_as_it_was(
 }
 
 /// Every file a known field refers to, with the hash it claims, in order of first use and each
-/// once: devices' states, audio pieces' files, track renders, pattern renders.
+/// once: devices' states, audio pieces' files, track renders, pattern renders, then plugin
+/// documents' archives.
 fn claims(doc: &Document) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut push = |reference: String, sha256: String| {
@@ -1173,6 +1174,9 @@ fn claims(doc: &Document) -> Vec<(String, String)> {
                 push(r.file.clone(), r.sha256.clone());
             }
         }
+    }
+    for d in &doc.plugin_documents {
+        push(d.state.path(), d.state.sha256.clone());
     }
     out
 }
@@ -1408,6 +1412,38 @@ mod tests {
         let x = project.new_audio("Pair", "wav").unwrap();
         let y = project.new_audio("Pair", "wav").unwrap();
         assert_ne!(x.reference(), y.reference());
+    }
+
+    /// A plugin document's archive (7.9) goes in as a state of kind `ara`, the save indexes it, and
+    /// it opens again as it was, no device needing it.
+    #[test]
+    fn a_plugin_documents_archive_is_indexed_and_kept() {
+        let store = MemoryStore::new();
+        let mut project = Project::create(store.clone(), "A", &generator()).unwrap();
+        let state = project
+            .put_state(crate::ARA_STATE_KIND, b"archive")
+            .unwrap();
+        assert_eq!(
+            state.path(),
+            format!("plugins/states/{}.ara", sha256_hex(b"archive"))
+        );
+        project
+            .document_mut()
+            .plugin_documents
+            .push(crate::PluginDocument::ara(
+                "f",
+                vec!["clap:ed".to_owned()],
+                "f.archive.1",
+                &state.sha256,
+            ));
+        let saved = project.save(&generator()).unwrap();
+        assert!(saved.warnings.is_empty(), "{:?}", saved.warnings);
+        let opened = Project::open(store.clone()).unwrap();
+        assert!(opened.report.is_valid(), "{:?}", opened.report.issues);
+        let document = opened.project.document();
+        assert_eq!(document.files.len(), 1);
+        assert_eq!(document.files[0].path, state.path());
+        assert_eq!(document.plugin_documents[0].state, state);
     }
 
     #[test]

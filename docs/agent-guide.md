@@ -133,7 +133,9 @@ A track with one pattern played once, one note:
 - A pattern belongs to one track; a part may only play a pattern of its own track.
 - Dropping a key you did not understand is a bug. Writing a key at its default is not a bug, but
   the pretty form leaves it out.
-- `plugins/states/<sha256>.<kind>`: feed a state only to a plugin of the same kind.
+- `plugins/states/<sha256>.<kind>`: feed a state only to a plugin of the same kind; an `ara`
+  state is a plugin document's (`plugin_documents`, spec 7.9), the plugin's edits of the
+  project's recordings, never a device's, and is written back as read when it can't be restored.
 - A render is exactly its range: `frames` is the range's samples, nothing more; a tail is a
   longer range. Its `devices` say what is in it; a render without effects still holds the
   instrument. No two renders share a file.

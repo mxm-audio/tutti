@@ -113,6 +113,10 @@ newDAWn, the first consumer, does today.
   tempo the material was recorded at (5.5); a one-point map and `bpm: null` is unwarped audio.
 - **A state of one kind fed to a plugin of another.** Garbage, usually silently: `kind` names
   the bytes' convention, and only an alias marked `state_compatible` may cross.
+- **An ARA archive stored over because the plugin couldn't read it.** Its edits, gone. A plugin
+  document you can't restore (missing plugin, an archive id it doesn't read, a refusal) is
+  kept as read and written back unchanged (7.9); restore one only after making its sources and
+  modifications with the ids 7.9 gives them.
 - **A plugin's sample path inside its state.** It travels only as far as that path. Give the
   plugin its folder (`plugins/files/<device id>/`, 7.8) and ask it to collect what it uses
   (CLAP's resource-directory extension); say in your docs which plugins can't.

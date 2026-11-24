@@ -131,6 +131,10 @@ export interface Tutti10 {
    * The clip launcher's scenes, in order (spec 6.10).
    */
   scenes?: Scene[];
+  /**
+   * What plugins keep for the whole project, ARA's archives, sorted by factory (spec 7.9).
+   */
+  plugin_documents?: PluginDocument[];
   extensions?: Extensions;
   [k: string]: unknown;
 }
@@ -311,7 +315,7 @@ export interface Alias {
 export interface StateRef {
   sha256: Sha256;
   /**
-   * clap, vstpreset, fxp, aupreset or lv2.
+   * clap, vstpreset, fxp, aupreset or lv2 for a device; ara for a plugin document.
    */
   kind: string;
   [k: string]: unknown;
@@ -638,6 +642,40 @@ export interface Slot {
 export interface Scene {
   id: Id;
   name?: string;
+  extensions?: Extensions;
+  [k: string]: unknown;
+}
+/**
+ * A plugin's document of the whole project (spec 7.9).
+ */
+export interface PluginDocument {
+  /**
+   * ara; an unknown one is kept and covers nothing.
+   */
+  api: string;
+  /**
+   * The ARA factory's factoryID.
+   */
+  factory: string;
+  /**
+   * The plugin ids (spec 7.2) whose devices work through it, sorted.
+   *
+   * @minItems 1
+   */
+  plugins: [string, ...string[]];
+  /**
+   * The documentArchiveID the archive was written with.
+   */
+  archive: string;
+  /**
+   * The plugin's plugInName.
+   */
+  name?: string;
+  /**
+   * The factory's version when the archive was written.
+   */
+  version?: string;
+  state: StateRef;
   extensions?: Extensions;
   [k: string]: unknown;
 }
