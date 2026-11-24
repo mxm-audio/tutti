@@ -63,7 +63,7 @@ multi-point map played by its first point and `bpm`.
 Level 0, and: plugins by id for at least one scheme (7.2), states loaded by kind (7.4) and the
 authority order kept (7.5), device order honoured (7.1), the missing-plugin behaviour (7.6),
 sends and returns, solo through them (6.2), a folder's notes played on the instruments inside it
-(7.1), through its members' zones, with their chokes (6.12), automation lanes with every target form (6.8), multi-point maps (warps)
+(7.1), through its members' zones, with their chokes (6.12), the patterns' automation with every target form, hold and linear, a part's span and its own value outside it, and the master's (6.8, 6.3), multi-point maps (warps)
 followed and audio following tempo ramps (5.5), per-note expressions (6.7), parameter events
 through promoted names (6.8), the meter and key maps (5.3, 5.4), markers (6.9), a plugin's own
 files given to it from its folder (7.8), a plugin's document kept as 7.9 says: restored where the
@@ -104,7 +104,7 @@ fixture is made (a sine, a click, noise), never taken from anywhere.
 | 0 | `part-end` | A note outlasting its pattern: one part ends it at the part's end, a longer part lets it sound its whole length (6.6). |
 | 0 | `part-fades` | A part faded in and out, its fade-out half past its end, where the piece it cuts plays on: the RMS of each window (6.6). |
 | 0 | `preserve` | Unknown keys at the document, track and event level, an unknown event type, two extensions: read, write, equal (3.1). |
-| 1 | `automation` | Device and channel targets, hold and linear, through a promoted name; a lane's value before its first point and after its last. |
+| 1 | `automation` | A pattern's automation of device and channel targets, hold and linear, through a promoted name and directly; a part's span, a shared pattern in two parts and a looped one, the own value outside a span; the master's automation before its first point and after its last. |
 | 1 | `sends` | A send to a return, pre- and post-fader, its RMS. |
 | 1 | `warps` | A three-point map against the same material unwarped. |
 | 1 | `expressions` | A per-note pitch curve heard as pitch. |

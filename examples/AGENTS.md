@@ -35,8 +35,8 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
   holds every tick and its seconds to the document's tempo map.
 - **A table asks only what the spec pins.** Where it leaves something open, a case is built
   around it rather than guessing: a stereo tone at the centre where a pan law would enter, a
-  static gain of 1 under a gain lane. A lane's value before its first point and after its last
-  is pinned (6.8), so `automation` lists both.
+  static gain of 1 under a gain lane. A target's own value outside a part's span is pinned (6.8), so
+  `automation` lists it, and the master's value before its first point and after its last (6.3).
   A fictitious plugin (`org.example.*`) stands where no real one may: what it is given is a
   table, not a sound.
 - **Track groups' cases** (`folder-solo`, `overlap`, `return-solo`, `folder-notes`, 2026-10-28)
@@ -44,12 +44,16 @@ to an earlier level is generated after Level 2's, at the end of `main` (Level 1'
   at its part's end, 2026-11-03) after them; `folder-zones` (Level 1, a folder's members by key
   zone, transposed, with choke, 2026-11-04) after it, its expected notes and chokes worked out by
   the core's `play`; `part-fades` (Level 0, a part faded in and out, its fade-out half past its
-  end and a butted part fading in from before its start, crossfading, 2026-11-05) last, its table
-  the RMS of each tone under each linear ramp, the two summing in power.
+  end and a butted part fading in from before its start, crossfading, 2026-11-05) after it, its
+  table the RMS of each tone under each linear ramp, the two summing in power; `automation`
+  (Level 1, automation in patterns, 2026-11-24) last, its places among Level 1's kept
+  (`AUTOMATION_PLACES`).
 - **An object added later to a case generated before others takes an id aside**
   (`Ids::aside`), outside the count, so the cases after it keep their ids: every-feature's
   pitch editor and its plugin document (spec 7.9, 2026-11-24), the Loop track's render
-  holding the document in its fingerprint.
+  holding the document in its fingerprint, and the automation patterns of typical and
+  every-feature (2026-11-24). **What a case gives up keeps its place in the count**
+  (`Ids::skip`): the lanes those automation patterns stand for.
 - **A link is made by the runner, never committed**: git keeps no link on every system
   (Windows checks one out as a file). A case that needs one says so in its `expected.json`
   (`link`: `path` and `target`, the target relative to the link's folder), and every runner

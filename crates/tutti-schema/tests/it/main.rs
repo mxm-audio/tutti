@@ -440,34 +440,39 @@ fn level_1_render_choice_plays_the_render_that_stands_in_and_stales_only_what_ch
 /// place them, by pitch and track tick, in time order.
 /// The notes an instrument is given, as the core works them out (`tutti::play`), by tick then
 /// pitch.
-/// Level 1's `automation`: every lane's value at the listed ticks, by the core's evaluation
-/// (spec 6.8), its first point's before it and its last's after it included.
+/// Level 1's `automation`: what each row's target or promoted name is at its tick, by the core's
+/// evaluation (spec 6.8): a part's automation inside the part's span, its own value outside it;
+/// and the master's gain over the song (spec 6.3).
 #[test]
-fn level_1_automation_lanes_give_their_expected_values() {
+fn level_1_automation_gives_its_expected_values() {
     let folder = level_case("l1/automation");
     let doc = document_of(&folder);
-    fn lanes(tracks: &[tutti::Track], out: &mut Vec<tutti::AutomationLane>) {
-        for t in tracks {
-            out.extend(t.automation.iter().cloned());
-            lanes(&t.children, out);
-        }
-    }
-    let mut all = Vec::new();
-    lanes(&doc.tracks, &mut all);
     let expected = expected_of(&folder);
     let mut checked = 0;
     for row in expected["values"].as_array().unwrap() {
-        let Some(id) = row["lane"].as_str() else {
-            continue;
+        let track = doc.track(&row["track"].as_str().unwrap().into()).unwrap();
+        let sets = match (row.get("target"), row["param"].as_str()) {
+            (Some(target), _) => {
+                tutti::automation::resolve(&serde_json::from_value(target.clone()).unwrap())
+                    .unwrap()
+            }
+            (None, Some(name)) => tutti::automation::resolve_name(track, name),
+            _ => panic!("a row names a target or a param: {row}"),
         };
-        let lane = all.iter().find(|l| l.id.as_str() == id).unwrap();
         let tick = row["tick"].as_f64().unwrap();
-        let want = row["value"].as_f64().unwrap();
-        let got = lane.value_at(tick).unwrap();
-        assert!(
-            (got - want).abs() < 1e-12,
-            "{id} at {tick}: {got}, not {want}"
-        );
+        match tutti::automation::value_at(track, &sets, tick) {
+            Some(got) => {
+                assert_eq!(row["from"], "a part", "{row}");
+                let want = row["value"].as_f64().unwrap();
+                assert!((got - want).abs() < 1e-12, "{row}: {got}");
+            }
+            None => assert_eq!(row["from"], "its own", "{row}"),
+        }
+        checked += 1;
+    }
+    for row in expected["master"].as_array().unwrap() {
+        let got = doc.master.gain_at(row["tick"].as_f64().unwrap());
+        assert!((got - row["gain"].as_f64().unwrap()).abs() < 1e-12, "{row}");
         checked += 1;
     }
     assert!(checked > 0);

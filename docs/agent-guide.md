@@ -35,10 +35,10 @@ tempo it is stretched, pitch kept (`tutti.md` 5.5). Never store seconds; derive 
 A document has `tracks` (a tree through `children`); a track is its channel (`gain` linear, `pan`,
 `mute`, `solo`, `destination`, `sends`), has `devices` in signal order (each with a `role`, a
 `plugin` id like `clap:dk.mxm.mxm-mono-01`, a `state` file by hash, a `params` snapshot), owns
-its `patterns` (events: `note`, `chord`, `param`) and places them with `parts` (`at`, `length`,
-`offset`, `loop`, `mute`, and `fade_in` and `fade_out` over their audio pieces, each a piece's
-fade, its `outside` heard past the part's edge so butted parts crossfade), and has `automation`
-lanes. A note with `audio` sounds frames of a file in
+its `patterns` (events: `note`, `chord`, `param`; a pattern's `param` events are its automation)
+and places them with `parts` (`at`, `length`, `offset`, `loop`, `mute`, and `fade_in` and
+`fade_out` over their audio pieces, each a piece's fade, its `outside` heard past the part's edge
+so butted parts crossfade). A note with `audio` sounds frames of a file in
 `audio/` instead of the instrument. A track and a pattern may carry `renders`: audio of what
 some of the track's devices made, each listing those `devices`. `markers`, `range` (the span the
 user marks: looped over, exported), `master`, `scenes` and `metadata` are at the top.
@@ -110,8 +110,11 @@ A track with one pattern played once, one note:
 - **Find "the second verse"**: `markers` with `kind: section` name the ranges; a part's `at` and
   `length` say what plays in them.
 - **Change a plugin parameter**: a device's `params` entry by `id` (plain `value`); automate it
-  with a lane whose `target` is `{"device": id, "param": id}` and plain values, as the
-  entry's `value`; never normalized.
+  with `param` events in a pattern, their `target` `{"device": id, "param": id}` and plain
+  values, as the entry's `value`, never normalized, and `curve` `linear` for a ramp; a part
+  sets it from its first such event to its end (spec 6.8). A ride across the song is an
+  automation pattern (`automation: true`) and a part of it; two parts of one track never set one
+  target at once. The master's gain is the master's `automation` points (6.3).
 - **Hand a project to another program**: nothing to do; the folder is the hand-off. To send it
   as one file, `tutti zip <folder>` makes `<Name>.tutti.zip` (the document first and stored,
   every entry's name and length checked by the reader; spec 2.5) and `tutti unzip` makes the

@@ -6,7 +6,7 @@ becomes part of the format.
 ## 1. Where extension data lives
 
 Every object that has an `extensions` key (the document, a track, the master, a device, a
-pattern, a part, an event, an audio piece, an automation lane) may carry vendor data under it:
+pattern, a part, an event, an audio piece) may carry vendor data under it:
 
 ```json
 "extensions": {
@@ -31,8 +31,8 @@ The document lists every namespace that appears anywhere in it under `extensions
 under `extensions_required` the subset without which the project **does not sound right**.
 
 - A required extension's data MUST leave a **core fallback**: the object it extends plays
-  acceptably through the core fields alone. (A vendor's curve type on an automation point must
-  still carry `hold` or `linear`; a vendor's stretch algorithm still carries the map and the bpm;
+  acceptably through the core fields alone. (A vendor's curve type on a `param` event or the master's
+  automation must still carry `hold` or `linear`; a vendor's stretch algorithm still carries the map and the bpm;
   a vendor's device must still have a render on its track that stands in for it, or a
   snapshot.) This is glTF's rule, and it is what
   lets a reader from 2026 open a project from 2032.

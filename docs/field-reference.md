@@ -139,6 +139,7 @@ The master channel (spec 6.3); its id is the reserved master.
 | `pan` | `pan` |  | `0` |  |
 | `mute` | boolean |  | `false` |  |
 | `devices` | array of `device` |  | `[]` |  |
+| `automation` | array of `point` |  | `[]` | The master's gain over the song, strictly increasing in at, ticks of the song (spec 6.3). |
 | `extensions` | `extensions` |  |  |  |
 
 ## `track`
@@ -158,7 +159,6 @@ A track and its channel (spec 6.1); a track with children is a folder.
 | `zone` | null or `zone` |  | `null` | Which of its folder's notes this track receives, transposed by how much, and its choke group (spec 6.12). |
 | `patterns` | array of `pattern` |  | `[]` | The track's own patterns, sorted by id. |
 | `parts` | array of `part` |  | `[]` | Where its patterns play, sorted by id. |
-| `automation` | array of `automation_lane` |  | `[]` | Automation lanes, sorted by id (spec 6.8). |
 | `renders` | array of `render` |  | `[]` | Renders of this track's chain over a range, sorted by file (spec 7.7). |
 | `slots` | array of `slot` |  | `[]` | Clip-launcher slots (spec 6.10). |
 | `extensions` | `extensions` |  |  |  |
@@ -327,6 +327,7 @@ A pattern render: the pattern alone, once, at one tempo, through the listed devi
 | `name` | string |  | `""` |  |
 | `length` | integer, ≥ 1, ≤ 1099511627776 | yes |  |  |
 | `key` | null or `pattern_key` |  | `null` |  |
+| `automation` | boolean |  | `false` | An automation pattern: param events alone (spec 6.8). |
 | `events` | array of `event` |  | `[]` | Sorted by id. |
 | `renders` | array of `pattern_render` |  | `[]` | Renders of this pattern alone, sorted by file (spec 7.7). |
 | `extensions` | `extensions` |  |  |  |
@@ -450,24 +451,19 @@ Frames of a file placed in a pattern (spec 5.5, 6.7).
 
 ## `param_event`
 
-| Key | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `param` | string | yes |  | A promoted parameter's name on the track. |
-| `value` | number | yes |  | The plain value, as value in the parameter's params entry (spec 7.3); never normalized. |
-| `extensions` | `extensions` |  |  |  |
-
-## `automation_lane`
+Exactly one of param and target (spec 6.7).
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `id` | `id` | yes |  |  |
-| `target` | `target` | yes |  |  |
-| `points` | array of `point` |  | `[]` | Strictly increasing in at, absolute ticks on the track. |
+| `param` | string |  |  | A promoted parameter's name on the track. |
+| `target` | `target` |  |  |  |
+| `value` | number | yes |  | The plain value (spec 6.8); never normalized. |
+| `curve` | `curve` |  | `"hold"` | How the value runs to the next param event of the same target in the pattern: hold (the default) or linear. |
 | `extensions` | `extensions` |  |  |  |
 
 ## `target`
 
-Exactly one of: device and param; channel (gain, pan, mute, or send with to); parameter (spec 6.8).
+Exactly one of: device and param; channel (gain, pan, mute, or send with to) (spec 6.8).
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
@@ -475,7 +471,6 @@ Exactly one of: device and param; channel (gain, pan, mute, or send with to); pa
 | `param` | string |  |  |  |
 | `channel` | string |  |  |  |
 | `to` | `id` |  |  |  |
-| `parameter` | string |  |  |  |
 
 ## `scene`
 

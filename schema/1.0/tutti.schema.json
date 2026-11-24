@@ -43,7 +43,7 @@
     "bpm": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
     "pitch": { "type": "integer", "minimum": 0, "maximum": 127, "description": "A MIDI note number; 60 is middle C." },
     "pitch_class": { "type": "integer", "minimum": 0, "maximum": 11, "description": "0 is C." },
-    "curve": { "type": "string", "description": "hold or linear; an unknown name reads as linear (spec 5.2, 6.8)." },
+    "curve": { "type": "string", "description": "hold or linear; an unknown name reads as linear (spec 5.2, 6.3, 6.7)." },
     "extensions": { "type": "object", "propertyNames": { "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" }, "default": {}, "description": "Vendor data by reverse-DNS namespace (spec 8.1)." },
     "reference": { "type": "string", "pattern": "^(audio|plugins/states|renders)/[A-Za-z0-9_-]{1,120}\\.[A-Za-z0-9]{1,8}$", "description": "A bare file name in a fixed folder (spec 2.2)." },
     "index_path": { "type": "string", "pattern": "^(audio|plugins/states|renders)/[A-Za-z0-9_-]{1,120}\\.[A-Za-z0-9]{1,8}$|^plugins/files/[A-Za-z0-9_-]{1,64}/.+$", "description": "A reference (spec 2.2), or a device's own file by its path inside plugins/files/<device id>/ (spec 7.8)." },
@@ -168,6 +168,7 @@
         "pan": { "$ref": "#/$defs/pan", "default": 0 },
         "mute": { "type": "boolean", "default": false },
         "devices": { "type": "array", "items": { "$ref": "#/$defs/device" }, "default": [] },
+        "automation": { "type": "array", "items": { "$ref": "#/$defs/point" }, "default": [], "description": "The master's gain over the song, strictly increasing in at, ticks of the song (spec 6.3)." },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },
@@ -187,7 +188,6 @@
         "zone": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/zone" } ], "default": null, "description": "Which of its folder's notes this track receives, transposed by how much, and its choke group (spec 6.12)." },
         "patterns": { "type": "array", "items": { "$ref": "#/$defs/pattern" }, "default": [], "description": "The track's own patterns, sorted by id." },
         "parts": { "type": "array", "items": { "$ref": "#/$defs/part" }, "default": [], "description": "Where its patterns play, sorted by id." },
-        "automation": { "type": "array", "items": { "$ref": "#/$defs/automation_lane" }, "default": [], "description": "Automation lanes, sorted by id (spec 6.8)." },
         "renders": { "type": "array", "items": { "$ref": "#/$defs/render" }, "default": [], "description": "Renders of this track's chain over a range, sorted by file (spec 7.7)." },
         "slots": { "type": "array", "items": { "$ref": "#/$defs/slot" }, "default": [], "description": "Clip-launcher slots (spec 6.10)." },
         "extensions": { "$ref": "#/$defs/extensions" }
@@ -361,6 +361,7 @@
         "name": { "type": "string", "default": "" },
         "length": { "type": "integer", "minimum": 1, "maximum": 1099511627776 },
         "key": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/pattern_key" } ], "default": null },
+        "automation": { "type": "boolean", "default": false, "description": "An automation pattern: param events alone (spec 6.8)." },
         "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "default": [], "description": "Sorted by id." },
         "renders": { "type": "array", "items": { "$ref": "#/$defs/pattern_render" }, "default": [], "description": "Renders of this pattern alone, sorted by file (spec 7.7)." },
         "extensions": { "$ref": "#/$defs/extensions" }
@@ -496,32 +497,25 @@
     },
     "param_event": {
       "type": "object",
-      "required": ["param", "value"],
+      "required": ["value"],
+      "description": "Exactly one of param and target (spec 6.7).",
+      "oneOf": [ { "required": ["param"] }, { "required": ["target"] } ],
       "properties": {
         "param": { "type": "string", "minLength": 1, "description": "A promoted parameter's name on the track." },
-        "value": { "type": "number", "description": "The plain value, as value in the parameter's params entry (spec 7.3); never normalized." },
-        "extensions": { "$ref": "#/$defs/extensions" }
-      }
-    },
-    "automation_lane": {
-      "type": "object",
-      "required": ["id", "target"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
         "target": { "$ref": "#/$defs/target" },
-        "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "default": [], "description": "Strictly increasing in at, absolute ticks on the track." },
+        "value": { "type": "number", "description": "The plain value (spec 6.8); never normalized." },
+        "curve": { "$ref": "#/$defs/curve", "default": "hold", "description": "How the value runs to the next param event of the same target in the pattern: hold (the default) or linear." },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },
     "target": {
       "type": "object",
-      "description": "Exactly one of: device and param; channel (gain, pan, mute, or send with to); parameter (spec 6.8).",
+      "description": "Exactly one of: device and param; channel (gain, pan, mute, or send with to) (spec 6.8).",
       "properties": {
         "device": { "$ref": "#/$defs/id" },
         "param": { "type": "string" },
         "channel": { "type": "string" },
-        "to": { "$ref": "#/$defs/id" },
-        "parameter": { "type": "string" }
+        "to": { "$ref": "#/$defs/id" }
       }
     },
     "scene": {

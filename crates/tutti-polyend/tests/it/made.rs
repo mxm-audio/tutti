@@ -954,11 +954,22 @@ fn levels_envelopes_filters_and_slices_play_as_the_tracker_plays_them() {
         (velocities[0] + 12.0).abs() < 1e-6 && velocities[1].abs() < 1e-9,
         "{velocities:?}"
     );
-    // Its pan LFO, the track's pan automation: restarted with each note, back to the middle at
-    // the end.
-    let lane = &loop_.automation[0];
-    assert_eq!(lane.target.channel.as_deref(), Some("pan"));
-    let points: Vec<(i64, f64)> = lane.points.iter().map(|p| (p.at, p.value)).collect();
+    // Its pan LFO, the track's pan automation in its pattern (spec 6.8): restarted with each
+    // note, back to the middle at the end.
+    let mut points: Vec<(i64, f64)> = loop_
+        .patterns
+        .iter()
+        .flat_map(|pattern| pattern.events.iter())
+        .filter_map(|event| match event {
+            tutti::Event::Param(p)
+                if p.target.as_ref().and_then(|t| t.channel.as_deref()) == Some("pan") =>
+            {
+                Some((p.at, p.value))
+            }
+            _ => None,
+        })
+        .collect();
+    points.sort_by_key(|point| point.0);
     let step = TICKS_PER_STEP;
     assert_eq!(
         points[..4],

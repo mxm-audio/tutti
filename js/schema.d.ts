@@ -270,6 +270,10 @@ export interface Master {
   pan?: number;
   mute?: boolean;
   devices?: Device[];
+  /**
+   * The master's gain over the song, strictly increasing in at, ticks of the song (spec 6.3).
+   */
+  automation?: Point[];
   extensions?: Extensions;
   [k: string]: unknown;
 }
@@ -346,6 +350,15 @@ export interface Override {
   normalized?: UnitInterval;
   [k: string]: unknown;
 }
+export interface Point {
+  at: Ticks;
+  value: number;
+  /**
+   * hold or linear; an unknown name reads as linear (spec 5.2, 6.3, 6.7).
+   */
+  curve?: string;
+  [k: string]: unknown;
+}
 /**
  * A track and its channel (spec 6.1); a track with children is a folder.
  */
@@ -379,10 +392,6 @@ export interface Track {
    * Where its patterns play, sorted by id.
    */
   parts?: Part[];
-  /**
-   * Automation lanes, sorted by id (spec 6.8).
-   */
-  automation?: AutomationLane[];
   /**
    * Renders of this track's chain over a range, sorted by file (spec 7.7).
    */
@@ -467,6 +476,10 @@ export interface Pattern {
   name?: string;
   length: number;
   key?: null | PatternKey;
+  /**
+   * An automation pattern: param events alone (spec 6.8).
+   */
+  automation?: boolean;
   /**
    * Sorted by id.
    */
@@ -563,36 +576,6 @@ export interface Fade {
    * linear, equal_power, s_curve.
    */
   shape?: string;
-  [k: string]: unknown;
-}
-export interface AutomationLane {
-  id: Id;
-  target: Target;
-  /**
-   * Strictly increasing in at, absolute ticks on the track.
-   */
-  points?: Point[];
-  extensions?: Extensions;
-  [k: string]: unknown;
-}
-/**
- * Exactly one of: device and param; channel (gain, pan, mute, or send with to); parameter (spec 6.8).
- */
-export interface Target {
-  device?: Id;
-  param?: string;
-  channel?: string;
-  to?: Id;
-  parameter?: string;
-  [k: string]: unknown;
-}
-export interface Point {
-  at: Ticks;
-  value: number;
-  /**
-   * hold or linear; an unknown name reads as linear (spec 5.2, 6.8).
-   */
-  curve?: string;
   [k: string]: unknown;
 }
 /**

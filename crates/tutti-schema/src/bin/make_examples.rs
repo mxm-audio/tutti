@@ -98,6 +98,11 @@ fn main() {
     let folder = l0.join(fixture.name);
     write_project(&folder, &title_case(fixture.name), fixture.project);
     write_json(&folder.join("expected.json"), &fixture.expected);
+    // Automation in patterns (newDAWn's owner, 2026-11-24): Level 1's, last.
+    let fixture = automation(&mut ids);
+    let folder = l1.join(fixture.name);
+    write_project(&folder, &title_case(fixture.name), fixture.project);
+    write_json(&folder.join("expected.json"), &fixture.expected);
     println!("examples written under {}", examples.display());
 }
 
@@ -205,6 +210,12 @@ impl Ids {
             1_760_000_000_000 + self.n,
             0x5A5A_0000_0000_0000_0000 + self.n as u128,
         )
+    }
+
+    /// Passes over `n` ids: the places of what a case generated before others gave up, so the ids
+    /// of every case after it stay as they were.
+    fn skip(&mut self, n: u64) {
+        self.n += n;
     }
 
     /// The `n`th id outside the count: for what a case generated before others gains later, so
@@ -547,47 +558,32 @@ fn typical(ids: &mut Ids) -> Project {
         .enumerate()
         .map(|(i, pitch)| note(ids, i as i64 * 480, 420, *pitch, 0.8))
         .collect();
-    events.push(Event::Param(ParamEvent {
-        id: ids.next("evt"),
-        at: 1920,
-        param: "cutoff".to_owned(),
-        value: 440.0, // the plain value, hertz as the snapshot says
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    }));
+    // The plain value, hertz as the snapshot says.
+    events.push(named(ids.next("evt"), 1920, "cutoff", 440.0, Curve::Hold));
     let bass_pattern = pattern(ids, "Verse bass", bar, events);
     let bass_id = bass_pattern.id.clone();
     bass.patterns.push(bass_pattern);
     for b in 2..10 {
         bass.parts.push(part(ids, &bass_id, b * bar, bar));
     }
-    bass.automation.push(AutomationLane {
-        id: ids.next("aut"),
-        target: Target {
-            device: None,
-            param: None,
-            channel: None,
-            to: None,
-            parameter: Some("cutoff".to_owned()),
-            unknown: Unknown::new(),
-        },
-        points: vec![
-            Point {
-                at: 6 * bar,
-                value: 120.0,
-                curve: Curve::Linear,
-                unknown: Unknown::new(),
-            },
-            Point {
-                at: 10 * bar,
-                value: 2400.0,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            },
-        ],
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
+    // A fader ride over bars 6 to 10, an automation part of its own (spec 6.8); its ids aside,
+    // the place of what it stands for kept.
+    ids.skip(1);
+    let fader = channel_target("gain", None);
+    let mut ride = Pattern::new(Ids::aside("pat", 2), 4 * bar);
+    ride.name = "Fader ride".to_owned();
+    ride.automation = true;
+    ride.events = vec![
+        change(Ids::aside("evt", 3), 0, &fader, 1.0, Curve::Linear),
+        change(Ids::aside("evt", 4), 4 * bar, &fader, 0.5, Curve::Hold),
+    ];
+    bass.parts.push(Part::new(
+        Ids::aside("prt", 5),
+        ride.id.clone(),
+        6 * bar,
+        4 * bar,
+    ));
+    bass.patterns.push(ride);
 
     // A click loop recorded at 95 bpm, played in the 87 bpm song: stretched, pitch kept.
     let mut loop_track = Track::new(ids.next("trk"), "Loop");
@@ -740,6 +736,11 @@ fn every_feature(ids: &mut Ids) -> Project {
         json!({"language": "en", "lines": [{"at": 0, "text": "la"}]}),
     );
     d.master.gain = 0.891;
+    // The master's fade at the end (spec 6.3): from its gain at bar 10 to nothing at bar 12.
+    d.master.automation = vec![
+        point(10 * bar, 0.891, Curve::Linear),
+        point(12 * bar, 0.0, Curve::Hold),
+    ];
     d.master.devices.push(device(
         ids,
         "audio_effect",
@@ -817,52 +818,26 @@ fn every_feature(ids: &mut Ids) -> Project {
         "builtin:example:compressor",
     ));
     let compressor_id = bass.devices[1].id.clone();
-    bass.automation.push(AutomationLane {
-        id: ids.next("aut"),
-        target: Target {
-            device: Some(compressor_id),
-            param: Some("1".to_owned()),
-            channel: None,
-            to: None,
-            parameter: None,
-            unknown: Unknown::new(),
-        },
-        points: vec![Point {
-            at: 0,
-            value: 0.2,
-            curve: Curve::Hold,
-            unknown: Unknown::new(),
-        }],
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
-    bass.automation.push(AutomationLane {
-        id: ids.next("aut"),
-        target: Target {
-            device: None,
-            param: None,
-            channel: Some("gain".to_owned()),
-            to: None,
-            parameter: None,
-            unknown: Unknown::new(),
-        },
-        points: vec![
-            Point {
-                at: 0,
-                value: 0.5,
-                curve: Curve::Linear,
-                unknown: Unknown::new(),
-            },
-            Point {
-                at: 2 * bar,
-                value: 0.7943,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            },
-        ],
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
+    // Its automation part (spec 6.8): the compressor's parameter held, and the fader a line over
+    // two bars; its ids aside, the places of what it stands for kept.
+    ids.skip(2);
+    let compressor = Target::device(compressor_id, "1");
+    let fader = channel_target("gain", None);
+    let mut ride = Pattern::new(Ids::aside("pat", 10), 2 * bar);
+    ride.name = "Bass ride".to_owned();
+    ride.automation = true;
+    ride.events = vec![
+        change(Ids::aside("evt", 11), 0, &compressor, 0.2, Curve::Hold),
+        change(Ids::aside("evt", 12), 0, &fader, 0.5, Curve::Linear),
+        change(Ids::aside("evt", 13), 2 * bar, &fader, 0.7943, Curve::Hold),
+    ];
+    bass.parts.push(Part::new(
+        Ids::aside("prt", 14),
+        ride.id.clone(),
+        0,
+        2 * bar,
+    ));
+    bass.patterns.push(ride);
     // The parts loop over half the pattern.
     for part in bass.parts.iter_mut().skip(4) {
         part.r#loop = Some(LoopRange {
@@ -924,52 +899,26 @@ fn every_feature(ids: &mut Ids) -> Project {
         enabled: false,
         unknown: Unknown::new(),
     });
-    folder.automation.push(AutomationLane {
-        id: ids.next("aut"),
-        target: Target {
-            device: None,
-            param: None,
-            channel: Some("send".to_owned()),
-            to: Some(reverb_id),
-            parameter: None,
-            unknown: Unknown::new(),
-        },
-        points: vec![Point {
-            at: 0,
-            value: 0.1,
-            curve: Curve::Hold,
-            unknown: Unknown::new(),
-        }],
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
-    folder.automation.push(AutomationLane {
-        id: ids.next("aut"),
-        target: Target {
-            device: None,
-            param: None,
-            channel: Some("mute".to_owned()),
-            to: None,
-            parameter: None,
-            unknown: Unknown::new(),
-        },
-        points: vec![
-            Point {
-                at: 9 * bar,
-                value: 1.0,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            },
-            Point {
-                at: 10 * bar,
-                value: 0.0,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            },
-        ],
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
+    // Its automation part (spec 6.8): the send held, the folder muted for bar 10; its ids aside,
+    // the places of what it stands for kept.
+    ids.skip(2);
+    let reverb_send = channel_target("send", Some(reverb_id));
+    let mute = channel_target("mute", None);
+    let mut ride = Pattern::new(Ids::aside("pat", 15), 11 * bar);
+    ride.name = "Folder ride".to_owned();
+    ride.automation = true;
+    ride.events = vec![
+        change(Ids::aside("evt", 16), 0, &reverb_send, 0.1, Curve::Hold),
+        change(Ids::aside("evt", 17), 9 * bar, &mute, 1.0, Curve::Hold),
+        change(Ids::aside("evt", 18), 10 * bar, &mute, 0.0, Curve::Hold),
+    ];
+    folder.parts.push(Part::new(
+        Ids::aside("prt", 19),
+        ride.id.clone(),
+        0,
+        11 * bar,
+    ));
+    folder.patterns.push(ride);
     drums.channel.destination = Some(Id::from("master")); // the drums bypass the folder bus
     drums.channel.pan = -0.1;
     drums.channel.channels = 1;
@@ -1760,9 +1709,13 @@ const PROBE: &str = "clap:org.example.parameter-probe";
 const MISSING: &str = "clap:org.example.missing-synth";
 const MISSING_EFFECT: &str = "clap:org.example.missing-halver";
 
+/// The ids the `automation` case takes first among Level 1's, its places kept: the case itself is
+/// generated last (`main`), so the cases after these keep their ids.
+const AUTOMATION_PLACES: u64 = 36;
+
 fn level_1(ids: &mut Ids) -> Vec<Fixture> {
+    ids.skip(AUTOMATION_PLACES);
     vec![
-        automation(ids),
         sends(ids),
         warps(ids),
         expressions(ids),
@@ -1820,33 +1773,33 @@ fn point(at: i64, value: f64, curve: Curve) -> Point {
     }
 }
 
-fn target() -> Target {
-    Target {
-        device: None,
-        param: None,
-        channel: None,
-        to: None,
-        parameter: None,
-        unknown: Unknown::new(),
-    }
-}
-
 fn channel_target(channel: &str, to: Option<Id>) -> Target {
     Target {
         channel: Some(channel.to_owned()),
         to,
-        ..target()
+        ..Target::default()
     }
 }
 
-fn lane(ids: &mut Ids, target: Target, points: Vec<Point>) -> AutomationLane {
-    AutomationLane {
-        id: ids.next("aut"),
-        target,
-        points,
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    }
+/// A parameter event setting `target` (spec 6.7).
+fn change(id: Id, at: i64, target: &Target, value: f64, curve: Curve) -> Event {
+    let mut event = ParamEvent::of(id, at, target.clone(), value);
+    event.curve = curve;
+    Event::Param(event)
+}
+
+/// A promoted parameter's event (spec 6.7).
+fn named(id: Id, at: i64, name: &str, value: f64, curve: Curve) -> Event {
+    let mut event = ParamEvent::named(id, at, name, value);
+    event.curve = curve;
+    Event::Param(event)
+}
+
+/// An automation pattern (spec 6.5, 6.8): `param` events alone.
+fn automation_pattern(ids: &mut Ids, name: &str, length: i64, events: Vec<Event>) -> Pattern {
+    let mut pattern = pattern(ids, name, length, events);
+    pattern.automation = true;
+    pattern
 }
 
 fn send_to(to: &Id, gain: f64, pre_fader: bool, enabled: bool) -> Send {
@@ -1878,17 +1831,36 @@ fn when(map: &time::TempoMap, tick: f64) -> Value {
     json!({"tick": at, "seconds": map.seconds_at(tick), "sample_48000": map.samples_at(tick, 48_000)})
 }
 
-/// A lane's value at each of `ticks`, one row each.
-fn lane_rows(map: &time::TempoMap, lane: &AutomationLane, ticks: &[i64], out: &mut Vec<Value>) {
+/// What `sets` (`what` in the table: a `target`, or a promoted `param`) is on a track at each of
+/// `ticks`, one row each (spec 6.8): a part's automation where a part's span holds the tick, else
+/// `own`, its own value.
+fn value_rows(
+    map: &time::TempoMap,
+    track: &Track,
+    what: Value,
+    sets: &automation::Resolved,
+    own: f64,
+    ticks: &[i64],
+    out: &mut Vec<Value>,
+) {
     for &tick in ticks {
+        let (value, from) = match automation::value_at(track, sets, tick as f64) {
+            Some(value) => (value, "a part"),
+            None => (own, "its own"),
+        };
         out.push(join(
             join(
-                json!({"lane": lane.id.as_str(), "target": serde_json::to_value(&lane.target).unwrap()}),
+                join(json!({"track": track.id.as_str()}), what.clone()),
                 when(map, tick as f64),
             ),
-            json!({"value": curve_value(&lane.points, tick as f64)}),
+            json!({"value": value, "from": from}),
         ));
     }
+}
+
+/// A target, as a value row names it.
+fn target_row(target: &Target) -> Value {
+    json!({"target": serde_json::to_value(target).unwrap()})
 }
 
 /// What the master carries over a window of seconds while one track sounds: the RMS of each
@@ -1941,10 +1913,13 @@ fn example_dependency(id: &str, name: &str, page: &str) -> Dependency {
     }
 }
 
-/// automation: channel targets heard (gain held then linear, pan held, mute linear and muted
-/// from 0.5, a send's gain), each track alone in its own seconds so no solo enters; and every
-/// lane's value at stated ticks, a device target, a promoted name and a parameter event through
-/// one included.
+/// automation (spec 6.8, 6.3): channel targets heard, each track alone in its own seconds so no
+/// solo enters, each one's automation an automation part over its tone (gain held, then a line
+/// running to the part's end; pan held; mute a line, muted from 0.5; a send's gain); values at
+/// stated ticks of a fictitious device's parameters, its own parameter in one pattern two parts
+/// share and a third loops, a promoted name in an automation part, and a parameter event in a
+/// pattern of its own, each target's own value outside a part's span; and the master's gain over
+/// the song, after every track has ended.
 fn automation(ids: &mut Ids) -> Fixture {
     let mut p = Project::new(generator());
     let (mono, mono_frames) = sine(440.0, 1.0, 0.5, RATE);
@@ -1972,85 +1947,108 @@ fn automation(ids: &mut Ids) -> Fixture {
             (base + 2.1, base + 2.9),
         ]
     };
+    // An automation part playing `events` at `at` for three seconds, on `track`.
+    let ride = |ids: &mut Ids, track: &mut Track, name: &str, at: i64, events: Vec<Event>| {
+        let pattern = automation_pattern(ids, name, 3 * SECOND, events);
+        let pattern_id = pattern.id.clone();
+        track.patterns.push(pattern);
+        track.parts.push(part(ids, &pattern_id, at, 3 * SECOND));
+    };
 
-    // Gain, from second 0: held at 1, then a line from 0.5 down to 0.25 over two seconds.
+    // Gain, from second 0: held at 1, then a line from 0.5 to 0.25 at the part's end, three
+    // seconds on.
     let mut gain = tone_track(ids, "Gain", 0, 3, &mono_piece);
-    let gain_lane = lane(
-        ids,
-        channel_target("gain", None),
-        vec![
-            point(0, 1.0, Curve::Hold),
-            point(SECOND, 0.5, Curve::Linear),
-            point(3 * SECOND, 0.25, Curve::Hold),
-        ],
-    );
+    let target = channel_target("gain", None);
+    let events = vec![
+        change(ids.next("evt"), 0, &target, 1.0, Curve::Hold),
+        change(ids.next("evt"), SECOND, &target, 0.5, Curve::Linear),
+        change(ids.next("evt"), 3 * SECOND, &target, 0.25, Curve::Hold),
+    ];
+    ride(ids, &mut gain, "Gain ride", 0, events);
+    let value = |track: &Track, target: &Target, seconds: f64| {
+        let sets = automation::resolve(target).unwrap();
+        automation::value_at(track, &sets, map.tick_at(seconds)).unwrap()
+    };
     for (from, to) in windows(0.0) {
-        let g0 = curve_value(&gain_lane.points, map.tick_at(from));
-        let g1 = curve_value(&gain_lane.points, map.tick_at(to));
+        let (g0, g1) = (value(&gain, &target, from), value(&gain, &target, to));
         let each = centre * rms_under_ramp(0.5, g0, g1);
         heard_rows.push(heard(&gain, from, to, each, each));
     }
-    lane_rows(
+    value_rows(
         &map,
-        &gain_lane,
+        &gain,
+        target_row(&target),
+        &automation::resolve(&target).unwrap(),
+        gain.channel.gain,
         &[0, SECOND - 1, SECOND, 2 * SECOND, 3 * SECOND, 4 * SECOND],
         &mut values,
     );
-    gain.automation.push(gain_lane);
 
     // Pan, from second 4: hard left, hard right, centre, each held.
     let b = 4 * SECOND;
     let mut pan = tone_track(ids, "Pan", b, 3, &mono_piece);
-    let pan_lane = lane(
-        ids,
-        channel_target("pan", None),
-        vec![
-            point(b, -1.0, Curve::Hold),
-            point(b + SECOND, 1.0, Curve::Hold),
-            point(b + 2 * SECOND, 0.0, Curve::Hold),
-            point(b + 3 * SECOND, 0.0, Curve::Hold),
-        ],
-    );
+    let target = channel_target("pan", None);
+    let events = vec![
+        change(ids.next("evt"), 0, &target, -1.0, Curve::Hold),
+        change(ids.next("evt"), SECOND, &target, 1.0, Curve::Hold),
+        change(ids.next("evt"), 2 * SECOND, &target, 0.0, Curve::Hold),
+    ];
+    ride(ids, &mut pan, "Pan ride", b, events);
     for (from, to) in windows(4.0) {
-        let theta = (curve_value(&pan_lane.points, map.tick_at(from)) + 1.0) * PI / 4.0;
+        let theta = (value(&pan, &target, from) + 1.0) * PI / 4.0;
         heard_rows.push(heard(&pan, from, to, rms * theta.cos(), rms * theta.sin()));
     }
-    lane_rows(
+    value_rows(
         &map,
-        &pan_lane,
-        &[0, b, b + SECOND - 1, b + SECOND, b + 2 * SECOND],
+        &pan,
+        target_row(&target),
+        &automation::resolve(&target).unwrap(),
+        pan.channel.pan,
+        &[
+            0,
+            b,
+            b + SECOND - 1,
+            b + SECOND,
+            b + 2 * SECOND,
+            b + 3 * SECOND,
+        ],
         &mut values,
     );
-    pan.automation.push(pan_lane);
 
     // Mute, from second 8: a line from 0 to 1 over two seconds, muted from 0.5 (second 9) on,
     // then held at 1, and 0 again from second 10.5.
     let b = 8 * SECOND;
     let mut mute = tone_track(ids, "Mute", b, 3, &mono_piece);
-    let mute_lane = lane(
-        ids,
-        channel_target("mute", None),
-        vec![
-            point(b, 0.0, Curve::Linear),
-            point(b + 2 * SECOND, 1.0, Curve::Hold),
-            point(b + 2 * SECOND + SECOND / 2, 0.0, Curve::Hold),
-            point(b + 3 * SECOND, 0.0, Curve::Hold),
-        ],
-    );
+    let target = channel_target("mute", None);
+    let events = vec![
+        change(ids.next("evt"), 0, &target, 0.0, Curve::Linear),
+        change(ids.next("evt"), 2 * SECOND, &target, 1.0, Curve::Hold),
+        change(
+            ids.next("evt"),
+            2 * SECOND + SECOND / 2,
+            &target,
+            0.0,
+            Curve::Hold,
+        ),
+    ];
+    ride(ids, &mut mute, "Mute ride", b, events);
     for (from, to) in [(8.1, 8.9), (9.1, 10.4), (10.6, 10.9)] {
-        let muted = curve_value(&mute_lane.points, map.tick_at(from)) >= 0.5;
+        let muted = value(&mute, &target, from) >= 0.5;
         assert_eq!(
             muted,
-            curve_value(&mute_lane.points, map.tick_at(to)) >= 0.5,
+            value(&mute, &target, to) >= 0.5,
             "a window the mute does not change in"
         );
         let each = if muted { 0.0 } else { centre * rms };
         heard_rows.push(heard(&mute, from, to, each, each));
     }
     let first = values.len();
-    lane_rows(
+    value_rows(
         &map,
-        &mute_lane,
+        &mute,
+        target_row(&target),
+        &automation::resolve(&target).unwrap(),
+        0.0,
         &[
             b,
             b + SECOND - 1,
@@ -2065,7 +2063,6 @@ fn automation(ids: &mut Ids) -> Fixture {
         let muted = row["value"].as_f64().unwrap() >= 0.5;
         row["muted"] = json!(muted);
     }
-    mute.automation.push(mute_lane);
 
     // A send's gain, from second 12: a stereo tone (so no pan law enters), the fader down and a
     // pre-fader send, so only the return is heard; the send held at 1, then a line from 0.5 to
@@ -2075,19 +2072,15 @@ fn automation(ids: &mut Ids) -> Fixture {
     let mut send = tone_track(ids, "Send", b, 3, &stereo_piece);
     send.channel.gain = 0.0;
     send.channel.sends.push(send_to(&ret.id, 1.0, true, true));
-    let send_lane = lane(
-        ids,
-        channel_target("send", Some(ret.id.clone())),
-        vec![
-            point(b, 1.0, Curve::Hold),
-            point(b + SECOND, 0.5, Curve::Linear),
-            point(b + 2 * SECOND, 0.0, Curve::Hold),
-            point(b + 3 * SECOND, 0.0, Curve::Hold),
-        ],
-    );
+    let target = channel_target("send", Some(ret.id.clone()));
+    let events = vec![
+        change(ids.next("evt"), 0, &target, 1.0, Curve::Hold),
+        change(ids.next("evt"), SECOND, &target, 0.5, Curve::Linear),
+        change(ids.next("evt"), 2 * SECOND, &target, 0.0, Curve::Hold),
+    ];
+    ride(ids, &mut send, "Send ride", b, events);
     for (from, to) in windows(12.0) {
-        let g0 = curve_value(&send_lane.points, map.tick_at(from));
-        let g1 = curve_value(&send_lane.points, map.tick_at(to));
+        let (g0, g1) = (value(&send, &target, from), value(&send, &target, to));
         heard_rows.push(heard(
             &send,
             from,
@@ -2096,22 +2089,24 @@ fn automation(ids: &mut Ids) -> Fixture {
             rms_under_ramp(0.25, g0, g1),
         ));
     }
-    lane_rows(
+    value_rows(
         &map,
-        &send_lane,
+        &send,
+        target_row(&target),
+        &automation::resolve(&target).unwrap(),
+        1.0,
         &[
             b,
             b + SECOND - 1,
             b + SECOND,
             b + SECOND + SECOND / 2,
             b + 2 * SECOND,
+            b + 3 * SECOND,
         ],
         &mut values,
     );
-    send.automation.push(send_lane);
 
-    // A device of a fictitious plugin, on a track that sounds nothing: a device target (a line),
-    // a promoted name (held steps) and a parameter event through another promoted name.
+    // A device of a fictitious plugin, on a track that sounds nothing.
     let mut device_track = Track::new(ids.next("trk"), "Device");
     let mut probe = device(ids, "audio_effect", "Parameter probe", PROBE);
     probe.params = vec![
@@ -2122,98 +2117,112 @@ fn automation(ids: &mut Ids) -> Fixture {
     let probe_id = probe.id.clone();
     device_track.devices.push(probe);
     for (name, param) in [("frequency", "2"), ("steps", "3")] {
-        device_track.parameters.push(Promoted {
-            name: name.to_owned(),
-            device: probe_id.clone(),
-            param: param.to_owned(),
-            unknown: Unknown::new(),
-        });
+        device_track
+            .parameters
+            .push(Promoted::new(name, probe_id.clone(), param));
     }
-    let device_lane = lane(
-        ids,
-        Target {
-            device: Some(probe_id.clone()),
-            param: Some("1".to_owned()),
-            ..target()
-        },
-        vec![
-            point(0, 0.0, Curve::Linear),
-            point(2 * SECOND, 1.0, Curve::Hold),
-            point(3 * SECOND, 1.0, Curve::Hold),
-        ],
-    );
-    lane_rows(
+    // Its own parameter: a pattern a second long, a line from 0 to 1 over its first half, played
+    // by a part at second 0 and one at second 2, which share it, and looped twice by a third at
+    // second 4.
+    let amount = Target::device(probe_id.clone(), "1");
+    let events = vec![
+        change(ids.next("evt"), 0, &amount, 0.0, Curve::Linear),
+        change(ids.next("evt"), SECOND / 2, &amount, 1.0, Curve::Hold),
+    ];
+    let shared = automation_pattern(ids, "Amount", SECOND, events);
+    let shared_id = shared.id.clone();
+    device_track.patterns.push(shared);
+    device_track.parts.push(part(ids, &shared_id, 0, SECOND));
+    device_track
+        .parts
+        .push(part(ids, &shared_id, 2 * SECOND, SECOND));
+    let mut looped = part(ids, &shared_id, 4 * SECOND, 2 * SECOND);
+    looped.r#loop = Some(LoopRange::new(0, SECOND));
+    device_track.parts.push(looped);
+    // A promoted name: steps of a second each in an automation part.
+    let events = vec![
+        named(ids.next("evt"), 0, "frequency", 220.0, Curve::Hold),
+        named(ids.next("evt"), SECOND, "frequency", 440.0, Curve::Hold),
+        named(ids.next("evt"), 2 * SECOND, "frequency", 880.0, Curve::Hold),
+    ];
+    ride(ids, &mut device_track, "Frequency", 0, events);
+    // A parameter event through another promoted name, in a pattern that isn't automation's own.
+    let step_at = 3 * SECOND / 2;
+    let step = named(ids.next("evt"), step_at, "steps", 4.0, Curve::Hold);
+    let steps = pattern(ids, "Steps", 3 * SECOND, vec![step]);
+    let steps_id = steps.id.clone();
+    device_track.patterns.push(steps);
+    device_track.parts.push(part(ids, &steps_id, 0, 3 * SECOND));
+    value_rows(
         &map,
-        &device_lane,
+        &device_track,
+        target_row(&amount),
+        &automation::resolve(&amount).unwrap(),
+        0.0,
         &[
             0,
+            SECOND / 4,
             SECOND / 2,
-            SECOND,
-            3 * SECOND / 2,
-            2 * SECOND,
-            5 * SECOND / 2,
-            4 * SECOND,
-        ],
-        &mut values,
-    );
-    let promoted_lane = lane(
-        ids,
-        Target {
-            parameter: Some("frequency".to_owned()),
-            ..target()
-        },
-        vec![
-            point(0, 220.0, Curve::Hold),
-            point(SECOND, 440.0, Curve::Hold),
-            point(2 * SECOND, 880.0, Curve::Hold),
-            point(3 * SECOND, 880.0, Curve::Hold),
-        ],
-    );
-    let first = values.len();
-    lane_rows(
-        &map,
-        &promoted_lane,
-        &[
-            0,
             SECOND - 1,
             SECOND,
-            2 * SECOND - 1,
-            2 * SECOND,
-            5 * SECOND / 2,
+            2 * SECOND + SECOND / 4,
+            3 * SECOND,
+            4 * SECOND + SECOND / 4,
+            5 * SECOND - 1,
+            5 * SECOND,
+            5 * SECOND + SECOND / 4,
+            6 * SECOND,
         ],
         &mut values,
     );
-    for row in &mut values[first..] {
-        row["resolves_to"] = json!({"device": probe_id.as_str(), "param": "2"});
-    }
-    let step_at = 3 * SECOND / 2;
-    let step = Event::Param(ParamEvent {
-        id: ids.next("evt"),
-        at: step_at,
-        param: "steps".to_owned(),
-        value: 4.0,
-        extensions: Extensions::new(),
-        unknown: Unknown::new(),
-    });
-    let step_id = step.id().to_owned();
-    let pat = pattern(ids, "Steps", 3 * SECOND, vec![step]);
-    let pat_id = pat.id.clone();
-    device_track.patterns.push(pat);
-    device_track.parts.push(part(ids, &pat_id, 0, 3 * SECOND));
-    for (tick, value, from) in [
-        (step_at - 1, 0.0, "the snapshot"),
-        (step_at, 4.0, "the event"),
+    for (name, param, own, ticks) in [
+        (
+            "frequency",
+            "2",
+            220.0,
+            vec![
+                0,
+                SECOND - 1,
+                SECOND,
+                2 * SECOND - 1,
+                2 * SECOND,
+                3 * SECOND,
+            ],
+        ),
+        ("steps", "3", 0.0, vec![step_at - 1, step_at, 3 * SECOND]),
     ] {
-        values.push(join(
-            join(
-                json!({"event": step_id, "parameter": "steps", "resolves_to": {"device": probe_id.as_str(), "param": "3"}}),
-                when(&map, tick as f64),
-            ),
-            json!({"value": value, "from": from}),
-        ));
+        value_rows(
+            &map,
+            &device_track,
+            json!({"param": name, "resolves_to": {"device": probe_id.as_str(), "param": param}}),
+            &automation::resolve_name(&device_track, name),
+            own,
+            &ticks,
+            &mut values,
+        );
     }
-    device_track.automation.push(device_lane);
-    device_track.automation.push(promoted_lane);
+
+    // The master's gain (spec 6.3), after every track has ended: 1 to second 16, a line to 0.5
+    // at second 17, held after.
+    p.document.master.automation = vec![
+        point(16 * SECOND, 1.0, Curve::Linear),
+        point(17 * SECOND, 0.5, Curve::Hold),
+    ];
+    let master: Vec<Value> = [
+        0,
+        16 * SECOND,
+        16 * SECOND + SECOND / 2,
+        17 * SECOND,
+        18 * SECOND,
+    ]
+    .iter()
+    .map(|&tick| {
+        join(
+            when(&map, tick as f64),
+            json!({"gain": p.document.master.gain_at(tick as f64)}),
+        )
+    })
+    .collect();
 
     p.document.dependencies.push(example_dependency(
         PROBE,
@@ -2225,11 +2234,12 @@ fn automation(ids: &mut Ids) -> Fixture {
         name: "automation",
         project: p,
         expected: json!({
-            "what": "Channel targets, heard: each track sounds alone in its own seconds (no solo), and the master's RMS per output channel over each window is within 0.5 dB of these: gain held at 1, then a line from 0.5 to 0.25; pan held hard left, hard right, centre (a mono tone, equal power); mute a line from 0 to 1, muted from 0.5 on; a send's gain held at 1, then a line from 0.5 to 0, the source's fader down and its send pre-fader so only the return is heard (a stereo tone, left 0.5 and right 0.25). And every lane's value at these ticks, which is what a host gives its target, the plain value, its first point's before it and its last's after it (6.8): a device target, and a promoted name resolving to a parameter of the device; a parameter event through a promoted name sets its parameter from the event's tick on, the snapshot's value before. The device's plugin is fictitious: its values are heard only through a plugin that shows them (the `plugin` case's reference CLAP, once there is one); until then a host checks its own evaluation against them.",
+            "what": "Automation in patterns (6.8), heard and given. Channel targets, heard: each track sounds alone in its own seconds (no solo), its automation an automation part over its tone, and the master's RMS per output channel over each window is within 0.5 dB of these: gain held at 1, then a line from 0.5 to 0.25 at the part's end; pan held hard left, hard right, centre (a mono tone, equal power); mute a line from 0 to 1, muted from 0.5 on; a send's gain held at 1, then a line from 0.5 to 0, the source's fader down and its send pre-fader so only the return is heard (a stereo tone, left 0.5 and right 0.25). And each target's value at these ticks, which is what a host gives it, the plain value: a part's automation inside the part's span, from its first change of the target to its end, and the target's own value outside it (the channel's, the snapshot's): a device's parameter in one pattern two parts share and a third loops, a promoted name resolving to a parameter of the device, a parameter event through another promoted name. The master's gain over the song (6.3), after every track has ended, so nothing heard changes. The device's plugin is fictitious: its values are heard only through a plugin that shows them (the `plugin` case's reference CLAP, once there is one); until then a host checks its own evaluation against them.",
             "rate": 48000,
             "tolerance_db": 0.5,
             "heard": heard_rows,
             "values": values,
+            "master": master,
         }),
     }
 }

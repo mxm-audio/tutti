@@ -131,6 +131,16 @@
             {"type": "note", "id": "evt_01K742SG14B9D0000000000014", "at": 3360, "length": 420, "pitch": 48, "velocity": 0.8},
             {"type": "param", "id": "evt_01K742SG15B9D0000000000015", "at": 1920, "param": "cutoff", "value": 440}
           ]
+        },
+        {
+          "id": "pat_01K743R0J2B9D000000000YGJ2",
+          "name": "Fader ride",
+          "length": 15360,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K743R0J3B9D000000000YGJ3", "at": 0, "target": {"channel": "gain"}, "value": 1, "curve": "linear"},
+            {"type": "param", "id": "evt_01K743R0J4B9D000000000YGJ4", "at": 15360, "target": {"channel": "gain"}, "value": 0.5}
+          ]
         }
       ],
       "parts": [
@@ -141,19 +151,8 @@
         {"id": "prt_01K742SG1BB9D000000000001B", "pattern": "pat_01K742SG16B9D0000000000016", "at": 23040, "length": 3840},
         {"id": "prt_01K742SG1CB9D000000000001C", "pattern": "pat_01K742SG16B9D0000000000016", "at": 26880, "length": 3840},
         {"id": "prt_01K742SG1DB9D000000000001D", "pattern": "pat_01K742SG16B9D0000000000016", "at": 30720, "length": 3840},
-        {"id": "prt_01K742SG1EB9D000000000001E", "pattern": "pat_01K742SG16B9D0000000000016", "at": 34560, "length": 3840}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG1FB9D000000000001F",
-          "target": {
-            "parameter": "cutoff"
-          },
-          "points": [
-            {"at": 23040, "value": 120},
-            {"at": 38400, "value": 2400, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SG1EB9D000000000001E", "pattern": "pat_01K742SG16B9D0000000000016", "at": 34560, "length": 3840},
+        {"id": "prt_01K743R0J5B9D000000000YGJ5", "pattern": "pat_01K743R0J2B9D000000000YGJ2", "at": 23040, "length": 15360}
       ]
     },
     {

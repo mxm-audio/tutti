@@ -111,9 +111,8 @@ pub fn pattern_render_frames(ppq: u32, from: i64, to: i64, bpm: f64, rate: u32) 
 
 /// The track reduced (spec 7.7) to what a render of `devices` can depend on: no renders,
 /// children, name, colour, drum map or slots; the channel without what acts after the tap; only
-/// the listed devices, unnamed; only the promoted parameters and the automation lanes that reach
-/// one of them; each pattern reduced; each part unnamed. Everything else stays, unknown keys
-/// included.
+/// the listed devices, unnamed; only the promoted parameters that reach one of them; each pattern
+/// reduced; each part unnamed. Everything else stays, unknown keys included.
 fn reduced_track(track: &Track, devices: &[Id]) -> Track {
     let listed: HashSet<&str> = devices.iter().map(Id::as_str).collect();
     let mut t = track.clone();
@@ -133,20 +132,8 @@ fn reduced_track(track: &Track, devices: &[Id]) -> Track {
         d.name.clear();
     }
     t.parameters.retain(|p| listed.contains(p.device.as_str()));
-    let kept: HashSet<String> = t.parameters.iter().map(|p| p.name.clone()).collect();
-    t.automation.retain(|lane| {
-        lane.target
-            .device
-            .as_ref()
-            .is_some_and(|d| listed.contains(d.as_str()))
-            || lane
-                .target
-                .parameter
-                .as_ref()
-                .is_some_and(|name| kept.contains(name))
-    });
     for p in &mut t.patterns {
-        reduce_pattern(p, &kept);
+        reduce_pattern(p, track, &listed);
     }
     for part in &mut t.parts {
         part.name = None;
@@ -154,25 +141,19 @@ fn reduced_track(track: &Track, devices: &[Id]) -> Track {
     t
 }
 
-/// A pattern reduced (spec 7.7): no renders, no name, only the parameter events whose
-/// parameter is kept.
-fn reduce_pattern(pattern: &mut Pattern, kept: &HashSet<String>) {
+/// A pattern of `track` reduced (spec 7.7): no renders, no name, only the parameter events whose
+/// target resolves to a parameter of a listed device, directly or through a promoted name, never
+/// one of the channel or a send.
+fn reduce_pattern(pattern: &mut Pattern, track: &Track, listed: &HashSet<&str>) {
     pattern.renders.clear();
     pattern.name.clear();
     pattern.events.retain(|e| match e {
-        Event::Param(p) => kept.contains(&p.param),
+        Event::Param(p) => matches!(
+            crate::automation::sets(track, p),
+            Some(crate::automation::Resolved::Device { device, .. }) if listed.contains(device.as_str())
+        ),
         _ => true,
     });
-}
-
-fn kept_parameters(track: &Track, devices: &[Id]) -> HashSet<String> {
-    let listed: HashSet<&str> = devices.iter().map(Id::as_str).collect();
-    track
-        .parameters
-        .iter()
-        .filter(|p| listed.contains(p.device.as_str()))
-        .map(|p| p.name.clone())
-        .collect()
 }
 
 /// The folders above the track with `id`, the outermost first: none for a track at the top, or
@@ -313,7 +294,7 @@ pub fn covering<'a>(doc: &'a Document, track: &'a Track) -> Option<Covering<'a>>
 
 /// What a render of a covered track depends on of its document (spec 7.7): its api, factory and
 /// archive, and the covering device's track reduced as for a render of that device alone, so its
-/// settings, its automation and its parameter events count.
+/// settings and its automation count.
 fn document_dependency(doc: &Document, track: &Track) -> Option<Value> {
     let covering = covering(doc, track)?;
     let holder = reduced_track(covering.track, std::slice::from_ref(&covering.device.id));
@@ -381,7 +362,7 @@ pub fn render_fingerprint(
 }
 
 /// The descriptor a pattern render's fingerprint is over (spec 7.7): the track reduced, without
-/// its patterns, parts and automation; the pattern reduced; the plugin document covering the
+/// its patterns and parts; the pattern reduced; the plugin document covering the
 /// track, when one does; `from`, `to` and `bpm`; the document's `ppq`, `meter` and `key`.
 pub fn pattern_render_descriptor(
     doc: &Document,
@@ -395,9 +376,9 @@ pub fn pattern_render_descriptor(
     let mut t = reduced_track(track, devices);
     t.patterns.clear();
     t.parts.clear();
-    t.automation.clear();
     let mut p = pattern.clone();
-    reduce_pattern(&mut p, &kept_parameters(track, devices));
+    let listed: HashSet<&str> = devices.iter().map(Id::as_str).collect();
+    reduce_pattern(&mut p, track, &listed);
     let (_, meter, key) = maps(doc);
     let mut descriptor = Map::new();
     descriptor.insert(
@@ -537,8 +518,8 @@ pub fn renders(doc: &Document) -> Vec<RenderState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{AutomationLane, ParamEvent, Point, Promoted, Target, Unknown};
-    use crate::{Extensions, read};
+    use crate::model::{ParamEvent, Promoted, Target, Unknown};
+    use crate::read;
 
     const DOC: &str = r#"{"format": "tutti", "version": "1.0", "generator": {"name": "t"}, "ppq": 960,
         "tempo": [{"at": 0, "bpm": 120}], "meter": [{"at": 0, "numerator": 4, "denominator": 4}],
@@ -583,18 +564,19 @@ mod tests {
     }
 
     /// A folder Vocals holding Lead, each with a device of `clap:ed`, Lead's `lead_enabled`, and
-    /// `documents` as the document's `plugin_documents`; the folder's `lanes`.
+    /// `documents` as the document's `plugin_documents`.
     fn edited(documents: &str, lead_enabled: bool, folder_device: &str) -> Document {
         edited_with(documents, lead_enabled, folder_device, "")
     }
 
+    /// As [`edited`], `more` events after the folder's pattern's own (each led by a comma).
     fn edited_with(
         documents: &str,
         lead_enabled: bool,
         folder_device: &str,
-        lanes: &str,
+        more: &str,
     ) -> Document {
-        edited_at(documents, lead_enabled, folder_device, lanes, 0.5)
+        edited_at(documents, lead_enabled, folder_device, more, 0.5)
     }
 
     /// As [`edited_with`], the folder's parameter event on its editor's `amount` at `amount`.
@@ -602,16 +584,16 @@ mod tests {
         documents: &str,
         lead_enabled: bool,
         folder_device: &str,
-        lanes: &str,
+        more: &str,
         amount: f64,
     ) -> Document {
         let json = format!(
             r#"{{"format": "tutti", "version": "1.0", "generator": {{"name": "t"}}, "ppq": 960,
             "tempo": [{{"at": 0, "bpm": 120}}], "meter": [{{"at": 0, "numerator": 4, "denominator": 4}}],
-            "tracks": [{{"id": "vox", "name": "Vocals", "devices": [{folder_device}], "automation": [{lanes}],
+            "tracks": [{{"id": "vox", "name": "Vocals", "devices": [{folder_device}],
               "parameters": [{{"name": "amount", "device": "ed", "param": "1"}}],
               "patterns": [{{"id": "vp", "length": 3840, "events": [
-                {{"type": "param", "id": "ve", "at": 0, "param": "amount", "value": {amount}}}]}}],
+                {{"type": "param", "id": "ve", "at": 0, "param": "amount", "value": {amount}}}{more}]}}],
               "parts": [{{"id": "vpp", "pattern": "vp", "at": 0, "length": 3840}}],
               "children": [{{"id": "lead", "name": "Lead", "devices": [
                 {{"id": "eq", "role": "audio_effect", "plugin": "clap:eq"}},
@@ -662,12 +644,17 @@ mod tests {
         let holder = &descriptor["document"]["track"];
         assert_eq!(holder["devices"][0]["id"], json!("ed"));
         assert!(holder["devices"][0].get("name").is_none());
-        // Its automation reaches what the plugin plays.
-        let lane = r#"{"id": "aut", "target": {"device": "ed", "param": "1"},
-            "points": [{"at": 0, "value": 0.5}]}"#;
+        // Its automation reaches what the plugin plays, by the device's parameter itself.
+        let direct = r#", {"type": "param", "id": "vf", "at": 960,
+            "target": {"device": "ed", "param": "1"}, "value": 0.25, "curve": "linear"}"#;
         assert_ne!(
             base,
-            lead_fingerprint(&edited_with(&entry("ara", 'a'), false, FOLDER_EDITOR, lane))
+            lead_fingerprint(&edited_with(
+                &entry("ara", 'a'),
+                false,
+                FOLDER_EDITOR,
+                direct
+            ))
         );
         // So do its parameter events, through a promoted name.
         assert_ne!(
@@ -841,41 +828,17 @@ mod tests {
         names.iter().map(|n| Id::from(*n)).collect()
     }
 
-    fn lane(id: &str, target: Target) -> AutomationLane {
-        AutomationLane {
-            id: Id::from(id),
-            target,
-            points: vec![Point {
-                at: 0,
-                value: 0.5,
-                curve: crate::model::Curve::Linear,
-                unknown: Unknown::new(),
-            }],
-            extensions: Extensions::new(),
-            unknown: Unknown::new(),
-        }
+    /// A parameter event on `target` itself (spec 6.7), not through a promoted name.
+    fn targeted(id: &str, target: Target) -> Event {
+        Event::Param(ParamEvent::of(Id::from(id), 0, target, 0.5))
     }
 
     fn device_target(device: &str) -> Target {
-        Target {
-            device: Some(Id::from(device)),
-            param: Some("1".to_owned()),
-            channel: None,
-            to: None,
-            parameter: None,
-            unknown: Unknown::new(),
-        }
+        Target::device(Id::from(device), "1")
     }
 
     fn param_event(id: &str, param: &str) -> Event {
-        Event::Param(ParamEvent {
-            id: Id::from(id),
-            at: 0,
-            param: param.to_owned(),
-            value: 1.0,
-            extensions: Extensions::new(),
-            unknown: Unknown::new(),
-        })
+        Event::Param(ParamEvent::named(Id::from(id), 0, param, 1.0))
     }
 
     #[test]
@@ -982,11 +945,16 @@ mod tests {
         );
 
         let mut e = d.clone();
-        e.tracks[0]
-            .automation
-            .push(lane("aut_v", device_target("verb")));
+        e.tracks[0].patterns[0]
+            .events
+            .push(targeted("evt_v", device_target("verb")));
         assert_eq!(fp(&e, &dry), dry0, "automation of a device it doesn't hold");
         assert_ne!(fp(&e, &wet), wet0, "automation of one it holds");
+        let mut e = d.clone();
+        e.tracks[0].patterns[0]
+            .events
+            .push(targeted("evt_g", Target::channel("gain")));
+        assert_eq!(fp(&e, &wet), wet0, "automation of the fader, after the tap");
 
         let mut e = d.clone();
         e.tracks[0].patterns[0]
@@ -1073,14 +1041,15 @@ mod tests {
         e.tracks[0].patterns[1].length = 1920;
         assert_eq!(fp(&e), base, "another pattern");
         let mut e = d.clone();
-        e.tracks[0]
-            .automation
-            .push(lane("aut_i", device_target("inst")));
-        assert_eq!(
-            fp(&e),
-            base,
-            "track automation doesn't play in a pattern render"
-        );
+        e.tracks[0].patterns[0]
+            .events
+            .push(targeted("evt_i", device_target("inst")));
+        assert_ne!(fp(&e), base, "its own automation of a device it holds");
+        let mut e = d.clone();
+        e.tracks[0].patterns[0]
+            .events
+            .push(targeted("evt_p", Target::channel("pan")));
+        assert_eq!(fp(&e), base, "its automation of the pan, after the tap");
         let mut e = d.clone();
         e.tracks[0].patterns[0]
             .events
@@ -1120,12 +1089,9 @@ mod tests {
             "its bpm"
         );
         let mut e = d.clone();
-        e.tracks[0].parameters.push(Promoted {
-            name: "new".to_owned(),
-            device: Id::from("verb"),
-            param: "9".to_owned(),
-            unknown: Unknown::new(),
-        });
+        e.tracks[0]
+            .parameters
+            .push(Promoted::new("new", Id::from("verb"), "9"));
         assert_eq!(
             fp(&e),
             base,

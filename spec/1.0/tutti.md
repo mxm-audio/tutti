@@ -132,8 +132,8 @@ Two canonical forms exist, both exact:
   text lists them, then unknown keys sorted by UTF-16 code units; an array of scalars on one
   line; an array of objects one element per line, each element written compactly on its one
   line (one space after each `:` and `,`, so an event, a point, a part, a send, a `files` entry
-  each take one line), except the elements of `tracks`, `children`, `patterns`, `devices` and
-  `automation`, which hold arrays of their own and are written multi-line; an empty object or
+  each take one line), except the elements of `tracks`, `children`, `patterns` and `devices`,
+  which hold arrays of their own and are written multi-line; an empty object or
   array as `{}` or `[]`; numbers and strings rendered as JCS renders them
   (ECMAScript's Number-to-string, JCS's string escaping); a key whose value is its default left
   out, except a required key (4). Two writers given the same project produce the same bytes.
@@ -246,14 +246,14 @@ index. An id never changes on copy, move, rename or save, and a reader never inv
 an object that had one.
 
 Writers SHOULD use a kind prefix and a ULID: `trk_01JB2K7Q9M3F5A7Y9R2E4W6N`, with the prefixes
-`trk` (track), `pat` (pattern), `prt` (part), `evt` (event), `dev` (device), `aut` (automation
-lane), `mrk` (marker), `scn` (scene). Two projects, or two branches of one, then never collide,
+`trk` (track), `pat` (pattern), `prt` (part), `evt` (event), `dev` (device), `mrk` (marker),
+`scn` (scene). Two projects, or two branches of one, then never collide,
 so a merge needs no counter. A reader keeps every id it read whatever its form; it uses its own
 form only for objects it creates. The id `master` is reserved for the master channel (6.3).
 
-Ids are required on every identified object: tracks, patterns, parts, events, devices,
-automation lanes, markers and scenes. Points (tempo, meter, key, automation, expression, map)
-have no ids; their time orders them.
+Ids are required on every identified object: tracks, patterns, parts, events, devices, markers
+and scenes. Points (tempo, meter, key, the master's automation, expression, map) have no ids;
+their time orders them.
 
 **An id names one object.** *Transfer* keeps ids: a track copied into another project, or a
 project opened from a branch or an archive, carries its ids unchanged. *Duplication* makes new
@@ -366,7 +366,6 @@ its channel: there are no separate channel objects or ids.
 | `zone` | object or null | no | `null` | Which of its folder's notes this track receives, transposed by how much, and its choke group (6.12). |
 | `patterns` | array of pattern | no | `[]` | The track's own patterns (6.5), sorted by id. |
 | `parts` | array of part | no | `[]` | Where its patterns play (6.6), sorted by id. |
-| `automation` | array of lane | no | `[]` | Automation lanes (6.8), sorted by id. |
 | `renders` | array of track render | no | `[]` | Renders of this track's chain over a range (7.7), sorted by file. |
 | `slots` | array of slot | no | `[]` | Clip-launcher slots (6.10). |
 | `extensions` | object | no | `{}` | (8.1) |
@@ -402,7 +401,18 @@ unchanged).
 ### 6.3 The master
 
 `master` is the master channel: `gain`, `pan`, `mute` (as 6.2, no `solo`, no `destination`),
-`devices` (7) and `extensions`. Its id is the reserved `master`.
+`devices` (7), `automation` and `extensions`. Its id is the reserved `master`.
+
+**The master's `automation`** is its gain over the song, the one automation that isn't a
+pattern's (6.8), as the master has no parts: `[{at, value, curve}]`, strictly increasing in `at`
+(ticks of the song), `value` a linear gain, `curve` `hold` or `linear` (the default; fallback
+`linear`), how the value runs to the next point. Its value at a tick: at a point's `at`, the
+point's value; after a `hold` point, its value until the next point; after a `linear` point, the
+straight line in ticks to the next point's value; before the first point the first point's value,
+after the last point the last point's. With no points the master's gain is `gain`; with points,
+the points' value stands for `gain`. Worked example: points `[{at: 0, value: 1, curve: hold},
+{at: 1920, value: 0.5}, {at: 5760, value: 0.25}]` give 1 at tick 1919, 0.5 at 1920, 0.375 at
+3840 and 0.25 from 5760 on.
 
 ### 6.4 Patterns and parts: the primitive
 
@@ -420,6 +430,7 @@ as separate ones (which it SHOULD NOT; `conformance.md`).
 | `name` | string | no | `""` | |
 | `length` | integer ticks | yes | | The pattern's own length. |
 | `key` | object or null | no | `null` | `{tonic, scale}` as 5.4: this pattern's own key, in place of the map's. |
+| `automation` | boolean | no | `false` | An automation pattern: it holds `param` events alone (6.8). |
 | `events` | array of event | no | `[]` | Sorted by id. |
 | `renders` | array of pattern render | no | `[]` | Renders of this pattern alone at one tempo (7.7), sorted by file. |
 | `extensions` | object | no | `{}` | |
@@ -536,53 +547,66 @@ carries what a reader plays if it understands nothing else.
 
 **`param`**
 
-| Key | Type | Required | Meaning |
-|---|---|---|---|
-| `param` | string | yes | A promoted parameter's name on the track (6.8). An unknown name is kept and ignored. |
-| `value` | number | yes | The plain value, as `value` in the parameter's `params` entry (7.3); never normalized. |
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `param` | string | one of `param` and `target` | | A promoted parameter's name on the track (6.8). An unknown name is kept and ignored. |
+| `target` | object | one of `param` and `target` | | What it sets, as 6.8 names a target. |
+| `value` | number | yes | | The plain value (6.8); never normalized. |
+| `curve` | string | no | `hold` | How the value runs to the next `param` event of the same target in the pattern: `hold` or `linear`. Fallback: `linear`. |
 
-A parameter event sets a parameter at a point in the pattern, with or without a note.
+A parameter event sets its target at a point in the pattern, with or without a note. Exactly one
+of `param` and `target` is present: `param` for a promoted parameter, `target` for anything else
+6.8 names. A pattern's `param` events are its automation (6.8).
 
 ### 6.8 Parameters and automation
 
 A track's `parameters` promotes device parameters under short names:
 `[{name (string, required), device (id, required), param (string, required)}]`, `param` being
-the device parameter's id as in 7.3. Names are unique within the track. Patterns' parameter events
-and automation targets may use the name, so a plugin swap is one re-pointing.
+the device parameter's id as in 7.3. Names are unique within the track. A pattern's `param`
+events may use the name, so a plugin swap is one re-pointing.
 
-An automation lane:
+**Automation lives in patterns**: a pattern's `param` events (6.7) are its automation, and a part
+places it in the song, so a part moved, copied, looped or shared takes its automation along. The
+master's gain alone is automated outside a pattern (6.3).
 
-| Key | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `id` | id | yes | | |
-| `target` | object | yes | | One of: `{"device": id, "param": string}`; `{"channel": "gain" \| "pan" \| "mute"}`; `{"channel": "send", "to": id}`; `{"parameter": name}`. |
-| `points` | array of point | no | `[]` | `[{at, value, curve}]`, strictly increasing in `at` (absolute ticks on the track). |
-| `extensions` | object | no | `{}` | |
+**What a `param` event sets** is a promoted parameter, by its `param` name, or its `target`, one
+of: `{"device": id, "param": string}`, a device's parameter by its id as in 7.3; `{"channel":
+"gain" | "pan" | "mute"}`, the track's channel (6.2); `{"channel": "send", "to": id}`, a send's
+gain. **What it sets is taken as it resolves**: a promoted name and a device target that reach
+the same device parameter are one target. A target that resolves to nothing is dangling (5.1). **Values are plain**, never
+normalized: a device parameter's as `value` in its `params` entry (7.3), since a plugin's
+mapping between the two is its own and a CLAP host has no normalized value to write; `gain` is
+linear, `pan` −1 to 1, `mute` is muted at 0.5 and above, a send's value is its gain.
 
-`curve` on a point is how the value runs to the next point: `hold` or `linear` (the default);
-fallback `linear`. A device parameter's value is the plain value, as `value` in its `params`
-entry (7.3), never normalized: a plugin's mapping between the two is its own, and a CLAP host
-has no normalized value to write; `gain` is linear, `pan` −1 to 1, `mute` is muted at 0.5 and
-above, a send's value is its gain. A target that resolves to nothing is dangling (5.1).
+**A pattern's automation of a target** at a pattern tick: at one of its events' `at`, that event's
+value; after a `hold` event, its value until the next event of that target; after a `linear` one,
+the straight line in ticks to the next event's value. A `linear` event with no next event of
+that target in the pattern holds its value.
 
-**A lane's value** at a tick: at a point's `at`, the point's value; after a `hold` point, its
-value until the next point; after a `linear` point, the straight line in ticks to the next
-point's value. **Before its first point a lane holds the first point's value, and after its last
-point the last point's value.** A lane with no points sets nothing: its target has the value it
-has without the lane (the snapshot's, 7.3, or the channel's). Worked example: points `[{at: 0,
-value: 1, curve: hold}, {at: 1920, value: 0.5}, {at: 5760, value: 0.25}]` give 1 at tick 1919,
-0.5 at 1920, 0.375 at 3840 and 0.25 from 5760 on; a lane whose first point is `{at: 7680, value:
-−1}` gives −1 at tick 0.
+**A part sets a target from its first event of that target to the part's end**: its *span*. In
+the span the target has the pattern's automation at the pattern tick the part plays there (its
+`offset` and its `loop`, 6.6); across a loop's repetitions the last event of one holds until the
+next one's first. The span starts at the part's first event inside its window, an event before
+`offset` or after the part's end not counting. **An event exactly at the part's end ends the
+segment running to it**: a `linear` ramp reaches its value at the part's end. **Everywhere else
+the target has its own value**: a device parameter the value 7.3 gives it, the channel's
+controls and a send their values in the channel (6.2). Worked example: a pattern 3840 ticks
+long holds, for `{"channel": "gain"}`, `{at: 960, value: 1, curve: hold}`, `{at: 1920, value:
+0.5, curve: linear}` and `{at: 2880, value: 0.25}`. A part playing it at tick 7680 for 3840
+ticks sets the gain from 8640: 1 to 9599, 0.5 at 9600, 0.375 at 10080, 0.25 from 10560; from
+11520, the part's end, the channel's own gain. The same part 7680 ticks long, looping the
+pattern (`loop` `{start: 0, end: 3840}`), sets it from 8640 to 15360: 0.25 holds from 10560 to
+12479, the second repetition's first event at 12480 giving 1 again.
 
-**One lane per target on a track, the target as it resolves**: a promoted name and a device
-target that reach the same device parameter are one target. A writer MUST NOT add a second lane
-for a target; a reader that finds two plays the first by id, keeps the other, and writes both
-back.
+**Two parts of one track MUST NOT set one target at once**: a writer keeps their spans of a target
+apart, the target as it resolves. A reader that finds two overlapping plays, where they overlap,
+the part that starts later, of two starting together the one whose id sorts later, and keeps both
+and writes them back.
 
-**A lane and a part's parameter events.** Where a lane and the `param` events (6.7) of a part on
-the same track set one parameter, the part's events win while the part plays: from the part's
-first event for that parameter until the part's end, the lane sets nothing for it; from the
-part's end the lane sets it again, to its value there. Elsewhere the lane sets it.
+**An automation pattern** (6.5's `automation`) holds `param` events alone, and its parts are
+automation parts, the ride across a verse or the whole song: a writer keeps it so, and a program
+shows its parts apart from the track's other parts. A reader that finds another event in one
+keeps it and plays it as in any pattern.
 
 ### 6.9 Markers
 
@@ -792,7 +816,8 @@ and runs the devices after them itself (7.6).
 **A track render** covers `from` to `to`, absolute ticks on the track. Its frame 0 is the sample
 at `from` (5.2, at the file's rate), and it holds the track through the listed devices as when
 playback starts at `from`: the devices at rest, a note held across `from` sounding from it.
-Automation lanes on a listed device apply; lanes on the channel and the sends do not. **The file
+The patterns' automation (6.8) of a listed device applies; their automation of the channel
+and the sends does not. **The file
 is exactly the range**: `frames` is the sample at `to` minus the sample at `from`, and whatever
 still sounds at `to` is cut; a tail is a longer range. A program that renders a project's tracks
 to hand the project over SHOULD render them over the whole song, from tick 0 to past the end of
@@ -801,8 +826,8 @@ document's `range` (3.6) is for exports, not for the project's own renders.
 
 **A pattern render** holds the pattern alone, as one part at tick 0 playing it once from pattern
 tick `from` to `to`, the tempo map replaced by one point at `bpm` and the document's meter map
-kept, through the listed devices from rest. No track automation applies, its points being in
-track ticks; the pattern's own `param` events do. Tick `t` falls at sample
+kept, through the listed devices from rest. The pattern's own automation of the listed devices
+applies, as one part playing it sets it (6.8); of the channel and the sends it does not. Tick `t` falls at sample
 `round_half_up(60 · (t − from) / (ppq · bpm) · rate)` (5.2's hold rule), and `frames` is that
 sample for `t = to`: the file is exactly the pattern's range, and what rings past `to` is cut.
 *Worked example*: `ppq` 960, a one-bar 4/4 pattern (3840 ticks) rendered from 0 to 3840 at
@@ -866,14 +891,14 @@ instruments standing for the listed devices; and one key more for a track a plug
 covers (7.9): `"document"`, `{"api": <its api>, "factory": <its factory>, "archive": <its
 state's sha256>, "track": <the track the covering device is on, reduced (below) as for a render
 listing that device alone>}`, wherever the covering device is, on the track or on a folder above
-it, so an edit the plugin keeps in its document, or a change to that device, its automation or
-its parameter events, stales the render; the whole archive is in it, so an edit anywhere in the
+it, so an edit the plugin keeps in its document, or a change to that device or its automation,
+stales the render; the whole archive is in it, so an edit anywhere in the
 document stales every render the document covers. A track no document covers has no such key;
 
 and for a pattern render:
 
 ```json
-{"track": <the track, reduced, without "patterns", "parts" and "automation">,
+{"track": <the track, reduced, without "patterns" and "parts">,
  "pattern": <the pattern, reduced>, "from": <from>, "to": <to>, "bpm": <bpm>,
  "ppq": <ppq>, "meter": <the meter map>, "key": <the key map>}
 ```
@@ -886,10 +911,10 @@ The track, *reduced*, is the track object without what the file cannot depend on
 - its `channel` without `gain`, `pan`, `mute`, `solo`, `destination` and `sends`, which act after
   the render's tap, and left out when nothing else is in it but its defaults;
 - its `devices` only those the render lists, in the track's order, each without `name`;
-- its `parameters` only those whose device is one of them, and its `automation` only the lanes
-  whose target is one of them, directly or through such a parameter;
+- its `parameters` only those whose device is one of them;
 - each pattern *reduced*: without `renders` and `name`, its `param` events only those whose
-  parameter is kept; each part without `name`.
+  target is a parameter of a listed device, directly (`{"device", "param"}`) or through a kept
+  parameter's name, never one of the channel or a send; each part without `name`.
 
 Every other key stays, keys this version does not know included, so that what a later version
 adds to a track still counts. The meter and key maps are in it because a plugin may read both

@@ -9,6 +9,15 @@ declared.
 The first version: the folder, the document, identity, time, the model, extensions and
 versioning, robustness, conformance.
 
+- 2026-11-24: automation lives in patterns (6.8; newDAWn's owner: "should automations not be
+  pattern based too? Then they can follow the patterns"): a `param` event (6.7) carries a
+  `target` (a device's parameter, the channel's gain, pan or mute, a send) or a promoted name,
+  and a `curve`, hold or linear; a part sets a target from its first event of it to its end, the
+  target's own value elsewhere, and two parts of one track MUST NOT set one target at once; a
+  pattern's `automation` (6.5) marks one of `param` events alone; the master's `automation`
+  (6.3), its gain over the song; a render's fingerprint counts a `param` event by its target
+  (7.7). The track's automation lanes, their `aut` prefix and their rules are gone (conformance
+  `automation` rewritten).
 - 2026-11-24: a plugin's document (7.9), ARA's archive kept for the whole project: the
   document's `plugin_documents`, each entry its factory, its plugins, its archive id and its
   sidecar of the new state kind `ara` (7.4); what a document covers, the persistent ids a host
@@ -16,11 +25,6 @@ versioning, robustness, conformance.
   unchanged; a render of a covered track holding what the plugin played, its fingerprint the
   archive and the covering device (7.7) (newDAWn's ARA hosting, the owner, 2026-11-23: "Add it
   to tutti").
-- 2026-11-20: a lane's value (6.8): held at its first point's value before it and its last's
-  after it, a lane with no points setting nothing; one lane per target on a track, the target as
-  it resolves, a reader playing the first by id of two; and a part's `param` events winning over
-  a lane for their parameter from the part's first event to its end (conformance `automation`
-  lists values before a lane's first point and after its last).
 - 2026-11-05: a part's `fade_in` and `fade_out` (6.6), shaped as a piece's, a gain over its
   audio pieces whose `outside` ticks sound past the part's edge, so parts butted at a cut
   crossfade; Level 0 plays them (conformance `part-fades`).

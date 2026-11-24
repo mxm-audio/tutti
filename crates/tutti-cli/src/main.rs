@@ -293,8 +293,9 @@ fn print_track(t: &tutti::Track, depth: usize, renders: &[tutti::render::RenderS
     if !t.channel.sends.is_empty() {
         what.push(format!("{} send(s)", t.channel.sends.len()));
     }
-    if !t.automation.is_empty() {
-        what.push(format!("{} automation lane(s)", t.automation.len()));
+    let automation = t.patterns.iter().filter(|p| p.automation).count();
+    if automation > 0 {
+        what.push(format!("{automation} automation pattern(s)"));
     }
     println!("{indent}{} ({}): {}", t.name, t.id, what.join("; "));
     for r in renders.iter().filter(|r| r.track == t.id) {

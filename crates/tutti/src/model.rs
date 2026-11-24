@@ -520,6 +520,9 @@ pub struct Master {
     pub mute: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub devices: Vec<Device>,
+    /// Its gain over the song (spec 6.3), strictly increasing in `at`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub automation: Vec<Point>,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
     pub extensions: Extensions,
     #[serde(flatten)]
@@ -533,6 +536,7 @@ impl Default for Master {
             pan: 0.0,
             mute: false,
             devices: Vec::new(),
+            automation: Vec::new(),
             extensions: Extensions::new(),
             unknown: Unknown::new(),
         }
@@ -542,6 +546,12 @@ impl Default for Master {
 impl Master {
     pub fn is_default(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// The master's gain at a tick of the song (spec 6.3): its automation's value there, its
+    /// first point's before it and its last's after it; `gain` with no points.
+    pub fn gain_at(&self, tick: f64) -> f64 {
+        crate::time::curve_value(&self.automation, tick).unwrap_or(self.gain)
     }
 
     fn normalise(&mut self) {
@@ -576,8 +586,6 @@ pub struct Track {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub automation: Vec<AutomationLane>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub renders: Vec<Render>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub slots: Vec<Slot>,
@@ -602,7 +610,6 @@ impl Track {
             zone: None,
             patterns: Vec::new(),
             parts: Vec::new(),
-            automation: Vec::new(),
             renders: Vec::new(),
             slots: Vec::new(),
             extensions: Extensions::new(),
@@ -621,7 +628,6 @@ impl Track {
             pattern.renders.sort_by(|a, b| a.file.cmp(&b.file));
         }
         self.parts.sort_by(|a, b| a.id.cmp(&b.id));
-        self.automation.sort_by(|a, b| a.id.cmp(&b.id));
         self.renders.sort_by(|a, b| a.file.cmp(&b.file));
         for child in &mut self.children {
             child.normalise();
@@ -701,6 +707,18 @@ pub struct Promoted {
     pub param: String,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+impl Promoted {
+    /// A device's parameter `param` under the short name `name` (spec 6.8).
+    pub fn new(name: &str, device: Id, param: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            device,
+            param: param.to_owned(),
+            unknown: Unknown::new(),
+        }
+    }
 }
 
 /// A drum lane (spec 6.11).
@@ -1066,6 +1084,9 @@ pub struct Pattern {
     pub length: Ticks,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<PatternKey>,
+    /// An automation pattern: `param` events alone (spec 6.5, 6.8).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub automation: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Event>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1084,6 +1105,7 @@ impl Pattern {
             name: String::new(),
             length,
             key: None,
+            automation: false,
             events: Vec::new(),
             renders: Vec::new(),
             extensions: Extensions::new(),
@@ -1146,6 +1168,17 @@ pub struct LoopRange {
     pub end: Ticks,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+impl LoopRange {
+    /// Pattern ticks `start..end` played over and over (spec 6.6).
+    pub fn new(start: Ticks, end: Ticks) -> Self {
+        Self {
+            start,
+            end,
+            unknown: Unknown::new(),
+        }
+    }
 }
 
 /// An event of a pattern (spec 6.7): a known kind, or one this version does not know, kept
@@ -1304,7 +1337,7 @@ pub struct Expressions {
     pub unknown: Unknown,
 }
 
-/// A point of a value curve (spec 6.8).
+/// A point of a value curve (spec 6.3, 6.7).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Point {
     pub at: Ticks,
@@ -1413,44 +1446,62 @@ fn is_point_eight(x: &f64) -> bool {
     *x == 0.8
 }
 
-/// A parameter set at a point in a pattern (spec 6.7).
+/// A parameter set at a point in a pattern (spec 6.7): exactly one of `param`, a promoted name,
+/// and `target`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ParamEvent {
     pub id: Id,
     pub at: Ticks,
-    pub param: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub param: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Target>,
     pub value: f64,
+    /// How the value runs to the next event of the same target in the pattern.
+    #[serde(default = "hold", skip_serializing_if = "Curve::is_hold")]
+    pub curve: Curve,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
     pub extensions: Extensions,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+impl ParamEvent {
+    /// A promoted parameter's value at `at`, held to the next event.
+    pub fn named(id: Id, at: Ticks, param: &str, value: f64) -> Self {
+        Self {
+            id,
+            at,
+            param: Some(param.to_owned()),
+            target: None,
+            value,
+            curve: Curve::Hold,
+            extensions: Extensions::new(),
+            unknown: Unknown::new(),
+        }
+    }
+
+    /// A target's value at `at`, held to the next event.
+    pub fn of(id: Id, at: Ticks, target: Target, value: f64) -> Self {
+        Self {
+            id,
+            at,
+            param: None,
+            target: Some(target),
+            value,
+            curve: Curve::Hold,
+            extensions: Extensions::new(),
+            unknown: Unknown::new(),
+        }
+    }
 }
 
 // --- automation, scenes --------------------------------------------------------------------------
 
-/// A lane of automation on a track (spec 6.8).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct AutomationLane {
-    pub id: Id,
-    pub target: Target,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub points: Vec<Point>,
-    #[serde(default, skip_serializing_if = "Extensions::is_empty")]
-    pub extensions: Extensions,
-    #[serde(flatten)]
-    pub unknown: Unknown,
-}
-
-impl AutomationLane {
-    /// The lane's value at a tick on its track (spec 6.8): its first point's value before it,
-    /// its last's after it; `None` when it has no points, so it sets nothing.
-    pub fn value_at(&self, tick: f64) -> Option<f64> {
-        crate::time::curve_value(&self.points, tick)
-    }
-}
-
-/// What a lane drives (spec 6.8). `channel` carries `gain`, `pan`, `mute` or `send`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// What a `param` event sets, other than a promoted parameter (spec 6.8): exactly one of a
+/// device's parameter (`device` and `param`) or the channel (`channel`: `gain`, `pan`, `mute`, or
+/// `send` with `to`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device: Option<Id>,
@@ -1460,10 +1511,36 @@ pub struct Target {
     pub channel: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<Id>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parameter: Option<String>,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+impl Target {
+    /// A device's parameter, by the parameter's id (spec 7.3).
+    pub fn device(device: Id, param: &str) -> Self {
+        Self {
+            device: Some(device),
+            param: Some(param.to_owned()),
+            ..Self::default()
+        }
+    }
+
+    /// The channel's `gain`, `pan` or `mute`.
+    pub fn channel(control: &str) -> Self {
+        Self {
+            channel: Some(control.to_owned()),
+            ..Self::default()
+        }
+    }
+
+    /// A send's gain, by the track it goes to.
+    pub fn send(to: Id) -> Self {
+        Self {
+            channel: Some("send".to_owned()),
+            to: Some(to),
+            ..Self::default()
+        }
+    }
 }
 
 /// The API of a plugin document this version knows (spec 7.9): ARA's.

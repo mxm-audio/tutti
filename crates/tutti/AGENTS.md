@@ -6,7 +6,7 @@ The format's reference implementation: the model (the types a document deseriali
 unknown fields and extensions kept), reading a document in any form, writing the canonical pretty
 form and the JCS (RFC 8785) bytes equality and fingerprints are over, `validate` (what the schema
 can't say), the arithmetic the spec defines (ticks to seconds through the tempo map and back,
-an audio piece's placement and playback rate, a value curve's value at a tick (`time::curve_value`, `AutomationLane::value_at`)), renders (`render.rs`: the two fingerprints over
+an audio piece's placement and playback rate, a value curve's value at a tick (`time::curve_value`, `Master::gain_at`)), automation (`automation.rs`: what a `param` event sets as it resolves, a pattern's automation at a pattern tick, a part's span, the value a track's parts give a target, the overlaps a writer must not leave; the reference a conformance fixture's expected values are made with), renders (`render.rs`: the two fingerprints over
 what a render holds, the notes a track's folders give it among them (`folders_above`), the plugin document covering it (`covering`, spec 7.9), the length its file must have, the signal order, what a render stands in
 for, the two device lists without and with effects, every render's state), what plays
 (`play.rs`: a track's notes from its parts, the notes reaching an instrument through its

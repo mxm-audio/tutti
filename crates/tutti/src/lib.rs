@@ -14,6 +14,7 @@
 //! `schema/<version>/tutti.schema.json`. A number the spec states is a constant here, and a test
 //! in `tutti-schema` holds the two equal.
 
+pub mod automation;
 pub mod canon;
 pub mod features;
 pub mod folder;

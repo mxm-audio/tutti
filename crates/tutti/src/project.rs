@@ -1827,14 +1827,14 @@ mod tests {
         assert_eq!(store.read(&state.path()).unwrap(), b"whole state");
         let mut track = Track::new(Id::new("trk_1").unwrap(), "Lead");
         let mut pattern = Pattern::new(Id::new("pat_1").unwrap(), 960);
-        pattern.events.push(Event::Param(crate::model::ParamEvent {
-            id: Id::new("evt_1").unwrap(),
-            at: 0,
-            param: "cutoff".to_owned(),
-            value: f64::NAN,
-            extensions: Default::default(),
-            unknown: Unknown::new(),
-        }));
+        pattern
+            .events
+            .push(Event::Param(crate::model::ParamEvent::named(
+                Id::new("evt_1").unwrap(),
+                0,
+                "cutoff",
+                f64::NAN,
+            )));
         track.patterns.push(pattern);
         project.document_mut().tracks.push(track);
         assert!(matches!(

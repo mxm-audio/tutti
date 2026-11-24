@@ -77,14 +77,26 @@ designed from is `docs/research.md`.
   outside the folder being made. `tutti zip` and `unzip`, in `tutti-fs` over the `zip` crate
   (deflate only, pinned), the fixtures `zip-slip` and `zip-bomb` written by the generator's
   own stored-zip writer.
-- **2026-10-21:** **Automation points and parameter events carry the plain value**, as `value` in
-  the parameter's `params` entry, never a normalized one (spec 6.7, 6.8). Reason: the snapshot
-  already says the plain value is authoritative and that neither form is derived from the
-  other; CLAP parameters have no normalized form, so a CLAP host (newDAWn among them) could not
-  write what a normalized lane asked for, while a VST3 host converts normalized to plain through
-  the plugin at save time. Found in the brainstorm on where automation lives (on the track, in
-  ticks, because a lane may target the channel or a send and state is timeless); the owner:
-  "yes, change that".
+- **2026-10-21:** **Automation carries the plain value**, as `value` in the parameter's `params`
+  entry, never a normalized one (spec 6.7, 6.8). Reason: the snapshot already says the plain
+  value is authoritative and that neither form is derived from the other; CLAP parameters have
+  no normalized form, so a CLAP host (newDAWn among them) could not write what normalized
+  automation asked for, while a VST3 host converts normalized to plain through the plugin at
+  save time. The owner: "yes, change that".
+- **2026-11-24:** **Automation lives in patterns** (spec 6.8, from newDAWn's owner: "should
+  automations not be pattern based too? Then they can follow the patterns and be opened and
+  edited in the midi editor or an editor just for automations. At least it would be a consistent
+  pattern"; offered patterns beside track lanes, they chose patterns only). So a `param` event
+  carries a target (a device's parameter, the channel, a send) as well as a promoted name, and a
+  curve; a part sets a target from its first event of it to its end, and its own value holds
+  elsewhere, so a ride never leaks past its part; **two parts of one track never set one target
+  at once** (the owner chose refusing it over the later-starting winning), a reader of a song
+  from elsewhere playing the later-starting; an automation pattern holds `param` events alone,
+  its parts a ride across a verse or the song, which a program shows on a row of its own; the
+  master, which has no parts, keeps its gain's points itself (6.3), holding its first point's
+  value before it and its last's after it, as the tempo map does after its last point. A target
+  is a device's parameter, the channel or a send, a promoted name being `param`'s alone: one way
+  to write each thing (`spec/AGENTS.md`).
 - **2026-10-21:** **A sampler is a plugin, not a feature of the format.** An audio piece is a
   recording placed in time and always sounds as recorded; a note's pitch on it is informational.
   Reason: the owner, "I don't think we should implement a sampler in the file format. Then we
@@ -233,8 +245,9 @@ designed from is `docs/research.md`.
   plugins are nice-plug's, whose CLAP values are normalized (a choice's, its index): a host sets
   them as written. They go in `overrides` too, as newDAWn applies those to a device without a
   state and not the snapshot. A pan LFO is automation rather than a sampler LFO because the
-  sampler has no pan target, and a lane restarted with each note is exactly the Tracker's (one
-  note at a time on a track); the sampler's LFOs run free, so the others' phase is approximate.
+  sampler has no pan target, and automation restarted with each note is exactly the Tracker's
+  (one note at a time on a track), the same wherever its pattern plays, so it is the pattern's;
+  the sampler's LFOs run free, so the others' phase is approximate.
 - **2026-11-04:** **The returns heard in newDAWn**, each alone from a click through its send
   (`newdawn-cli render`): the delay's echoes at the synced time the Tracker's setting asks for,
   ping-pong, each at about its feedback; the reverb's decay near the tank's. Rendering found two
@@ -390,8 +403,7 @@ designed from is `docs/research.md`.
 - **Three conformance levels** (plays, hosts, round-trips), claimed by passing fixtures: DAWproject's
   implementers "ignore parts of each other's data" with no way to say what they support.
 - **A fixture's table asks only what the spec pins** (2026-10-25, writing Levels 1 and 2): where
-  the text is silent (how a stereo source's balance runs between the centre and the side, a lane
-  before its first point), the case is built so every reading gives the same numbers, and the
+  the text is silent (how a stereo source's balance runs between the centre and the side), the case is built so every reading gives the same numbers, and the
   gap goes to the owner as a question, never into a table as a guess. A table that guessed would
   fail a conforming program. Two such gaps were closed on 2026-10-28 (below): what solo does to
   a return's inputs, and where a send taps the pan.
@@ -402,12 +414,12 @@ designed from is `docs/research.md`.
   choice is valid and for listening and export. Prefer the render standing in for the fewest
   devices, since the more of the chain a reader runs, the more of the user's edits it plays.
 - **A render's fingerprint covers what it holds and nothing else** (2026-10-25): the track
-  reduced to the listed devices, the parameters and lanes and parameter events that reach them,
+  reduced to the listed devices, the parameters and the parameter events that reach them,
   the channel without what acts after the tap, and no names, colours, drum map, slots or other
   renders, so tweaking an effect a "without effects" render leaves out, the fader or the track's
   name keeps it current; unknown keys stay in, so a later key that changes the sound still
   stales it. A pattern render's descriptor keeps the reduced track (its extensions, its unknown
-  keys) beside the pattern, without the patterns, parts and automation that don't play in it.
+  keys) beside the pattern, without the patterns and parts that don't play in it.
   The meter and key maps stay in both: a plugin reads them through its host's transport. The
   track render's descriptor still holds every pattern of the track, not cut to its range:
   conservative, and simple to state.
@@ -419,16 +431,6 @@ designed from is `docs/research.md`.
   last part misses a folder link, which is the harder test. The target lies inside the case's
   copy, so a reader that follows links "only inside the folder" fails it too: the spec refuses
   every link.
-- **A lane's ends, one lane per target, and a part's events over a lane** (6.8, 2026-11-20),
-  from newDAWn's automation plan (its `plans/plan-automation.md`, reviewed by Pi; the owner said
-  go): before its first point a lane holds the first point's value and after its last the
-  last's, as Live, Bitwig and REAPER do and as the tempo map does after its last point; one
-  lane per target as it resolves, so a promoted name and its device parameter never fight, a
-  reader of a song from elsewhere playing the first by id and keeping both (a warning, since a
-  reader never refuses what it understands); and a part's `param` events win over a lane while
-  the part plays, from the part's first event for the parameter to its end, Bitwig's rule for a
-  clip's automation over the arranger's, so a pattern's steps stay exact wherever the part
-  goes, with no new data.
 - Decided against, one line each: per-object schema tags (bloat; the tree says what an object
   is); a JSON Schema in every project (the README and URLs do it; `archive` snapshots); `extras`
   beside `extensions` (one namespaced container); second-anchored positions in 1.0 (`bpm: null`

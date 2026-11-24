@@ -137,8 +137,9 @@ to and from DAWproject is planned, so a tutti project reaches those programs too
   unknown types kept whole.
 - Audio pieces on notes: the file by hash, `from` and `to`, gain, polarity, channel mode, fades,
   reverse.
-- Automation lanes on device parameters, channel gain, pan, mute, sends and promoted
-  parameters, with hold and linear points.
+- Automation in patterns, following their parts: parameter events on device parameters,
+  channel gain, pan, mute, sends and promoted parameters, held or linear; automation patterns
+  for rides across the song; the master's gain over the song.
 - Markers and sections, the range the user marks (looped over, exported), scenes and
   slots for a clip launcher, drum maps, metadata.
 

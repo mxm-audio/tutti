@@ -8,8 +8,7 @@ use serde_json::{Map, Number, Value};
 
 /// The arrays whose elements are objects with arrays of their own, written multi-line; every
 /// other array element is written on one line (spec 3.1).
-pub const MULTILINE_ELEMENTS: &[&str] =
-    &["tracks", "children", "patterns", "devices", "automation"];
+pub const MULTILINE_ELEMENTS: &[&str] = &["tracks", "children", "patterns", "devices"];
 
 /// Keys compare by UTF-16 code units, as JCS sorts them.
 pub fn utf16_cmp(a: &str, b: &str) -> Ordering {

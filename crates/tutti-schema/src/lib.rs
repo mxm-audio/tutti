@@ -43,7 +43,6 @@ pub fn ids_of(doc: &tutti::Document) -> Vec<String> {
             );
         }
         out.extend(t.parts.iter().map(|p| p.id.as_str().to_owned()));
-        out.extend(t.automation.iter().map(|a| a.id.as_str().to_owned()));
     }
     out.sort();
     out

@@ -1,7 +1,7 @@
 //! What a project uses, and so the lowest conformance level a reader needs to play it in full
 //! (`conformance.md` 3): what `tutti check` reports about a project.
 
-use crate::model::{Document, Event};
+use crate::model::{Curve, Document, Event};
 
 /// A feature a project uses, with the level that first covers it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -43,6 +43,9 @@ pub fn features(doc: &Document) -> Vec<Feature> {
     if !doc.master.devices.is_empty() {
         add(feature("plugins", 1));
     }
+    if !doc.master.automation.is_empty() {
+        add(feature("automation", 1));
+    }
     if doc
         .files
         .iter()
@@ -69,9 +72,6 @@ pub fn features(doc: &Document) -> Vec<Feature> {
         if !t.devices.is_empty() {
             add(feature("plugins", 1));
         }
-        if !t.automation.is_empty() {
-            add(feature("automation", 1));
-        }
         if !t.renders.is_empty() || t.patterns.iter().any(|p| !p.renders.is_empty()) {
             add(feature("renders", 1));
         }
@@ -85,6 +85,9 @@ pub fn features(doc: &Document) -> Vec<Feature> {
             add(feature("part fades", 0));
         }
         for p in &t.patterns {
+            if p.automation {
+                add(feature("automation", 1));
+            }
             for e in &p.events {
                 match e {
                     Event::Note(n) => {
@@ -100,7 +103,13 @@ pub fn features(doc: &Document) -> Vec<Feature> {
                         }
                     }
                     Event::Chord(_) => add(feature("chords", 0)),
-                    Event::Param(_) => add(feature("parameter events", 1)),
+                    Event::Param(pe) => {
+                        add(feature("parameter events", 1));
+                        // A target of its own or a curve is automation (spec 6.8).
+                        if pe.target.is_some() || pe.curve != Curve::Hold {
+                            add(feature("automation", 1));
+                        }
+                    }
                     Event::Unknown(_) => add(feature("unknown event types", 0)),
                 }
             }

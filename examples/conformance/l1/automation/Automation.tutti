@@ -26,155 +26,153 @@
   "meter": [
     {"at": 0, "numerator": 4, "denominator": 4}
   ],
+  "master": {
+    "automation": [
+      {"at": 30720, "value": 1},
+      {"at": 32640, "value": 0.5, "curve": "hold"}
+    ]
+  },
   "tracks": [
     {
-      "id": "trk_01K742SG7QB9D000000000007Q",
+      "id": "trk_01K742SGG4B9D00000000000G4",
       "name": "Gain",
       "patterns": [
         {
-          "id": "pat_01K742SG7VB9D000000000007V",
+          "id": "pat_01K742SGG8B9D00000000000G8",
           "name": "Gain",
           "length": 5760,
           "events": [
-            {"type": "note", "id": "evt_01K742SG7RB9D000000000007R", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG7SB9D000000000007S", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG7TB9D000000000007T", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+            {"type": "note", "id": "evt_01K742SGG5B9D00000000000G5", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGG6B9D00000000000G6", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGG7B9D00000000000G7", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        },
+        {
+          "id": "pat_01K742SGGDB9D00000000000GD",
+          "name": "Gain ride",
+          "length": 5760,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGGAB9D00000000000GA", "at": 0, "target": {"channel": "gain"}, "value": 1},
+            {"type": "param", "id": "evt_01K742SGGBB9D00000000000GB", "at": 1920, "target": {"channel": "gain"}, "value": 0.5, "curve": "linear"},
+            {"type": "param", "id": "evt_01K742SGGCB9D00000000000GC", "at": 5760, "target": {"channel": "gain"}, "value": 0.25}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SG7WB9D000000000007W", "pattern": "pat_01K742SG7VB9D000000000007V", "at": 0, "length": 5760}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG7XB9D000000000007X",
-          "target": {
-            "channel": "gain"
-          },
-          "points": [
-            {"at": 0, "value": 1, "curve": "hold"},
-            {"at": 1920, "value": 0.5},
-            {"at": 5760, "value": 0.25, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SGG9B9D00000000000G9", "pattern": "pat_01K742SGG8B9D00000000000G8", "at": 0, "length": 5760},
+        {"id": "prt_01K742SGGEB9D00000000000GE", "pattern": "pat_01K742SGGDB9D00000000000GD", "at": 0, "length": 5760}
       ]
     },
     {
-      "id": "trk_01K742SG7YB9D000000000007Y",
+      "id": "trk_01K742SGGFB9D00000000000GF",
       "name": "Pan",
       "patterns": [
         {
-          "id": "pat_01K742SG82B9D0000000000082",
+          "id": "pat_01K742SGGKB9D00000000000GK",
           "name": "Pan",
           "length": 5760,
           "events": [
-            {"type": "note", "id": "evt_01K742SG7ZB9D000000000007Z", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG80B9D0000000000080", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG81B9D0000000000081", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+            {"type": "note", "id": "evt_01K742SGGGB9D00000000000GG", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGGHB9D00000000000GH", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGGJB9D00000000000GJ", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        },
+        {
+          "id": "pat_01K742SGGRB9D00000000000GR",
+          "name": "Pan ride",
+          "length": 5760,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGGNB9D00000000000GN", "at": 0, "target": {"channel": "pan"}, "value": -1},
+            {"type": "param", "id": "evt_01K742SGGPB9D00000000000GP", "at": 1920, "target": {"channel": "pan"}, "value": 1},
+            {"type": "param", "id": "evt_01K742SGGQB9D00000000000GQ", "at": 3840, "target": {"channel": "pan"}, "value": 0}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SG83B9D0000000000083", "pattern": "pat_01K742SG82B9D0000000000082", "at": 7680, "length": 5760}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG84B9D0000000000084",
-          "target": {
-            "channel": "pan"
-          },
-          "points": [
-            {"at": 7680, "value": -1, "curve": "hold"},
-            {"at": 9600, "value": 1, "curve": "hold"},
-            {"at": 11520, "value": 0, "curve": "hold"},
-            {"at": 13440, "value": 0, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SGGMB9D00000000000GM", "pattern": "pat_01K742SGGKB9D00000000000GK", "at": 7680, "length": 5760},
+        {"id": "prt_01K742SGGSB9D00000000000GS", "pattern": "pat_01K742SGGRB9D00000000000GR", "at": 7680, "length": 5760}
       ]
     },
     {
-      "id": "trk_01K742SG85B9D0000000000085",
+      "id": "trk_01K742SGGTB9D00000000000GT",
       "name": "Mute",
       "patterns": [
         {
-          "id": "pat_01K742SG89B9D0000000000089",
+          "id": "pat_01K742SGGYB9D00000000000GY",
           "name": "Mute",
           "length": 5760,
           "events": [
-            {"type": "note", "id": "evt_01K742SG86B9D0000000000086", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG87B9D0000000000087", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG88B9D0000000000088", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+            {"type": "note", "id": "evt_01K742SGGVB9D00000000000GV", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGGWB9D00000000000GW", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGGXB9D00000000000GX", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440.wav", "sha256": "920a34b624e512921a5b27813cd76d06a4448a13ffc497b8fa3f65593c4f3b6b", "sample_rate": 44100, "channels": 1, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        },
+        {
+          "id": "pat_01K742SGH3B9D00000000000H3",
+          "name": "Mute ride",
+          "length": 5760,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGH0B9D00000000000H0", "at": 0, "target": {"channel": "mute"}, "value": 0, "curve": "linear"},
+            {"type": "param", "id": "evt_01K742SGH1B9D00000000000H1", "at": 3840, "target": {"channel": "mute"}, "value": 1},
+            {"type": "param", "id": "evt_01K742SGH2B9D00000000000H2", "at": 4800, "target": {"channel": "mute"}, "value": 0}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SG8AB9D000000000008A", "pattern": "pat_01K742SG89B9D0000000000089", "at": 15360, "length": 5760}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG8BB9D000000000008B",
-          "target": {
-            "channel": "mute"
-          },
-          "points": [
-            {"at": 15360, "value": 0},
-            {"at": 19200, "value": 1, "curve": "hold"},
-            {"at": 20160, "value": 0, "curve": "hold"},
-            {"at": 21120, "value": 0, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SGGZB9D00000000000GZ", "pattern": "pat_01K742SGGYB9D00000000000GY", "at": 15360, "length": 5760},
+        {"id": "prt_01K742SGH4B9D00000000000H4", "pattern": "pat_01K742SGH3B9D00000000000H3", "at": 15360, "length": 5760}
       ]
     },
     {
-      "id": "trk_01K742SG8DB9D000000000008D",
+      "id": "trk_01K742SGH6B9D00000000000H6",
       "name": "Send",
       "channel": {
         "gain": 0,
         "sends": [
-          {"to": "trk_01K742SG8CB9D000000000008C", "pre_fader": true}
+          {"to": "trk_01K742SGH5B9D00000000000H5", "pre_fader": true}
         ]
       },
       "patterns": [
         {
-          "id": "pat_01K742SG8HB9D000000000008H",
+          "id": "pat_01K742SGHAB9D00000000000HA",
           "name": "Send",
           "length": 5760,
           "events": [
-            {"type": "note", "id": "evt_01K742SG8EB9D000000000008E", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG8FB9D000000000008F", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
-            {"type": "note", "id": "evt_01K742SG8GB9D000000000008G", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+            {"type": "note", "id": "evt_01K742SGH7B9D00000000000H7", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGH8B9D00000000000H8", "at": 1920, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}},
+            {"type": "note", "id": "evt_01K742SGH9B9D00000000000H9", "at": 3840, "length": 1920, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Tone-440-stereo.wav", "sha256": "2bf9d092e3106170d464b9d7d16e892db441b7323aec1d681de11ba23780421f", "sample_rate": 44100, "channels": 2, "frames": 44100, "from": 0, "to": 44100, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        },
+        {
+          "id": "pat_01K742SGHFB9D00000000000HF",
+          "name": "Send ride",
+          "length": 5760,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGHCB9D00000000000HC", "at": 0, "target": {"channel": "send", "to": "trk_01K742SGH5B9D00000000000H5"}, "value": 1},
+            {"type": "param", "id": "evt_01K742SGHDB9D00000000000HD", "at": 1920, "target": {"channel": "send", "to": "trk_01K742SGH5B9D00000000000H5"}, "value": 0.5, "curve": "linear"},
+            {"type": "param", "id": "evt_01K742SGHEB9D00000000000HE", "at": 3840, "target": {"channel": "send", "to": "trk_01K742SGH5B9D00000000000H5"}, "value": 0}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SG8JB9D000000000008J", "pattern": "pat_01K742SG8HB9D000000000008H", "at": 23040, "length": 5760}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG8KB9D000000000008K",
-          "target": {
-            "channel": "send",
-            "to": "trk_01K742SG8CB9D000000000008C"
-          },
-          "points": [
-            {"at": 23040, "value": 1, "curve": "hold"},
-            {"at": 24960, "value": 0.5},
-            {"at": 26880, "value": 0, "curve": "hold"},
-            {"at": 28800, "value": 0, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SGHBB9D00000000000HB", "pattern": "pat_01K742SGHAB9D00000000000HA", "at": 23040, "length": 5760},
+        {"id": "prt_01K742SGHGB9D00000000000HG", "pattern": "pat_01K742SGHFB9D00000000000HF", "at": 23040, "length": 5760}
       ]
     },
     {
-      "id": "trk_01K742SG8CB9D000000000008C",
+      "id": "trk_01K742SGH5B9D00000000000H5",
       "name": "Return"
     },
     {
-      "id": "trk_01K742SG8MB9D000000000008M",
+      "id": "trk_01K742SGHHB9D00000000000HH",
       "name": "Device",
       "devices": [
         {
-          "id": "dev_01K742SG8NB9D000000000008N",
+          "id": "dev_01K742SGHJB9D00000000000HJ",
           "role": "audio_effect",
           "name": "Parameter probe",
           "plugin": "clap:org.example.parameter-probe",
@@ -186,47 +184,46 @@
         }
       ],
       "parameters": [
-        {"name": "frequency", "device": "dev_01K742SG8NB9D000000000008N", "param": "2"},
-        {"name": "steps", "device": "dev_01K742SG8NB9D000000000008N", "param": "3"}
+        {"name": "frequency", "device": "dev_01K742SGHJB9D00000000000HJ", "param": "2"},
+        {"name": "steps", "device": "dev_01K742SGHJB9D00000000000HJ", "param": "3"}
       ],
       "patterns": [
         {
-          "id": "pat_01K742SG8SB9D000000000008S",
+          "id": "pat_01K742SGHNB9D00000000000HN",
+          "name": "Amount",
+          "length": 1920,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGHKB9D00000000000HK", "at": 0, "target": {"device": "dev_01K742SGHJB9D00000000000HJ", "param": "1"}, "value": 0, "curve": "linear"},
+            {"type": "param", "id": "evt_01K742SGHMB9D00000000000HM", "at": 960, "target": {"device": "dev_01K742SGHJB9D00000000000HJ", "param": "1"}, "value": 1}
+          ]
+        },
+        {
+          "id": "pat_01K742SGHWB9D00000000000HW",
+          "name": "Frequency",
+          "length": 5760,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K742SGHSB9D00000000000HS", "at": 0, "param": "frequency", "value": 220},
+            {"type": "param", "id": "evt_01K742SGHTB9D00000000000HT", "at": 1920, "param": "frequency", "value": 440},
+            {"type": "param", "id": "evt_01K742SGHVB9D00000000000HV", "at": 3840, "param": "frequency", "value": 880}
+          ]
+        },
+        {
+          "id": "pat_01K742SGHZB9D00000000000HZ",
           "name": "Steps",
           "length": 5760,
           "events": [
-            {"type": "param", "id": "evt_01K742SG8RB9D000000000008R", "at": 2880, "param": "steps", "value": 4}
+            {"type": "param", "id": "evt_01K742SGHYB9D00000000000HY", "at": 2880, "param": "steps", "value": 4}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SG8TB9D000000000008T", "pattern": "pat_01K742SG8SB9D000000000008S", "at": 0, "length": 5760}
-      ],
-      "automation": [
-        {
-          "id": "aut_01K742SG8PB9D000000000008P",
-          "target": {
-            "device": "dev_01K742SG8NB9D000000000008N",
-            "param": "1"
-          },
-          "points": [
-            {"at": 0, "value": 0},
-            {"at": 3840, "value": 1, "curve": "hold"},
-            {"at": 5760, "value": 1, "curve": "hold"}
-          ]
-        },
-        {
-          "id": "aut_01K742SG8QB9D000000000008Q",
-          "target": {
-            "parameter": "frequency"
-          },
-          "points": [
-            {"at": 0, "value": 220, "curve": "hold"},
-            {"at": 1920, "value": 440, "curve": "hold"},
-            {"at": 3840, "value": 880, "curve": "hold"},
-            {"at": 5760, "value": 880, "curve": "hold"}
-          ]
-        }
+        {"id": "prt_01K742SGHPB9D00000000000HP", "pattern": "pat_01K742SGHNB9D00000000000HN", "at": 0, "length": 1920},
+        {"id": "prt_01K742SGHQB9D00000000000HQ", "pattern": "pat_01K742SGHNB9D00000000000HN", "at": 3840, "length": 1920},
+        {"id": "prt_01K742SGHRB9D00000000000HR", "pattern": "pat_01K742SGHNB9D00000000000HN", "at": 7680, "length": 3840, "loop": {"start": 0, "end": 1920}},
+        {"id": "prt_01K742SGHXB9D00000000000HX", "pattern": "pat_01K742SGHWB9D00000000000HW", "at": 0, "length": 5760},
+        {"id": "prt_01K742SGJ0B9D00000000000J0", "pattern": "pat_01K742SGHZB9D00000000000HZ", "at": 0, "length": 5760}
       ]
     }
   ]

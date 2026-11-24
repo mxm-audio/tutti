@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use crate::id::Id;
-use crate::model::{Document, Event, Pattern, Role, Ticks, Track};
+use crate::model::{Document, Event, Part, Pattern, Role, Ticks, Track};
 
 /// A note as it plays on a track, in absolute ticks.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,24 +50,8 @@ pub fn own(track: &Track) -> Vec<Sounding> {
         let Some(pattern) = patterns.get(part.pattern.as_str()) else {
             continue;
         };
-        let part_end = part.at + part.length;
-        // The pattern's spans as they play: from `offset`, and on reaching a loop's end, from its
-        // start again, for the part's length.
-        let mut spans: Vec<(Ticks, Ticks, Ticks)> = Vec::new(); // (pattern from, pattern to, track at)
-        match &part.r#loop {
-            Some(l) if l.start < l.end && part.offset <= l.end => {
-                let mut at = part.at;
-                let mut from = part.offset;
-                while at < part_end {
-                    let to = (l.end).min(from + (part_end - at));
-                    spans.push((from, to, at));
-                    at += to - from;
-                    from = l.start;
-                }
-            }
-            _ => spans.push((part.offset, part.offset + part.length, part.at)),
-        }
-        for (from, to, at) in spans {
+        let part_end = part.at.saturating_add(part.length);
+        for (from, to, at) in spans(part) {
             for event in &pattern.events {
                 let (id, start, length, pitches, velocity) = match event {
                     Event::Note(n) if n.audio.is_none() => {
@@ -100,6 +84,36 @@ pub fn own(track: &Track) -> Vec<Sounding> {
     }
     sort(&mut out);
     out
+}
+
+/// A part's pattern as it plays (spec 6.6): from `offset`, and on reaching a loop's end, from its
+/// start again, for the part's length. Each span is `(pattern from, pattern to, track at)`, the
+/// pattern ticks `from..to` sounding from track tick `at`.
+pub fn spans(part: &Part) -> Vec<(Ticks, Ticks, Ticks)> {
+    // Saturating: a document that breaks the rules (a tick past the format's range) is walked
+    // too, by `validate`, before it is refused.
+    let part_end = part.at.saturating_add(part.length);
+    let mut spans = Vec::new();
+    match &part.r#loop {
+        Some(l) if l.start < l.end && part.offset <= l.end => {
+            let mut at = part.at;
+            let mut from = part.offset;
+            while at < part_end {
+                let to = (l.end).min(from.saturating_add(part_end - at));
+                if to > from {
+                    spans.push((from, to, at));
+                }
+                at += to - from;
+                from = l.start;
+            }
+        }
+        _ => spans.push((
+            part.offset,
+            part.offset.saturating_add(part.length),
+            part.at,
+        )),
+    }
+    spans
 }
 
 fn sort(notes: &mut [Sounding]) {

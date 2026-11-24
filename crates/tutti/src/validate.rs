@@ -460,6 +460,12 @@ pub fn validate(doc: &Document) -> Report {
     // The master and the tracks.
     check_gain(&mut r, "/master/gain", doc.master.gain);
     check_pan(&mut r, "/master/pan", doc.master.pan);
+    check_points(
+        &mut r,
+        "/master/automation",
+        &doc.master.automation,
+        (0.0, GAIN_MAX),
+    );
     for (i, d) in doc.master.devices.iter().enumerate() {
         check_device(&mut r, &format!("/master/devices/{i}"), d, doc);
     }
@@ -537,9 +543,6 @@ fn collect_track_ids<'a>(r: &mut Report, ids: &mut Ids<'a>, t: &'a Track, p: &st
     }
     for (i, part) in t.parts.iter().enumerate() {
         take_id(r, ids, &part.id, &format!("{p}/parts/{i}/id"));
-    }
-    for (i, lane) in t.automation.iter().enumerate() {
-        take_id(r, ids, &lane.id, &format!("{p}/automation/{i}/id"));
     }
     for (i, child) in t.children.iter().enumerate() {
         collect_track_ids(r, ids, child, &format!("{p}/children/{i}"));
@@ -684,7 +687,24 @@ fn check_track(
             check_key(r, &format!("{pp}/key"), k.tonic, &k.scale);
         }
         for (j, e) in pat.events.iter().enumerate() {
-            check_event(r, &format!("{pp}/events/{j}"), e, &names, doc);
+            let ep = format!("{pp}/events/{j}");
+            check_event(r, &ep, e, &names, doc);
+            match e {
+                Event::Param(pe) => {
+                    if let Some(target) = &pe.target {
+                        let (lo, hi) =
+                            check_target(r, &format!("{ep}/target"), target, &device_ids, ids);
+                        if pe.value.is_finite() && (pe.value < lo || pe.value > hi) {
+                            r.error(&format!("{ep}/value"), format!("not within {lo} and {hi}"));
+                        }
+                    }
+                }
+                _ if pat.automation => r.warn(
+                    &ep,
+                    "an automation pattern holds param events alone; played as in any pattern",
+                ),
+                _ => {}
+            }
         }
         for (j, rd) in pat.renders.iter().enumerate() {
             let rp = format!("{pp}/renders/{j}");
@@ -745,19 +765,22 @@ fn check_track(
         }
         check_extensions(r, &pp, &part.extensions, doc);
     }
-    // Automation.
-    for (i, lane) in t.automation.iter().enumerate() {
-        check_lane(
-            r,
-            &format!("{p}/automation/{i}"),
-            lane,
-            &device_ids,
-            &names,
-            ids,
-            doc,
+    // Two parts setting one target at once (spec 6.8): a reader plays the later-starting.
+    for overlap in crate::automation::overlaps(t) {
+        let index = t
+            .parts
+            .iter()
+            .position(|part| part.id == overlap.second)
+            .unwrap_or(0);
+        r.warn(
+            &format!("{p}/parts/{index}"),
+            format!(
+                "sets {:?} while part {} does; the later-starting plays",
+                overlap.target,
+                overlap.first.as_str()
+            ),
         );
     }
-    check_one_lane_per_target(r, p, t);
     // Renders.
     for (i, rd) in t.renders.iter().enumerate() {
         let rp = format!("{p}/renders/{i}");
@@ -965,17 +988,26 @@ fn check_event(r: &mut Report, p: &str, e: &Event, promoted: &HashSet<&str>, doc
         }
         Event::Param(pe) => {
             check_tick(r, &format!("{p}/at"), pe.at);
-            // `value` is the plain value (spec 6.7, 7.3): any finite number.
+            // `value` is the plain value (spec 6.7, 6.8): a finite number, in its target's range.
             if !pe.value.is_finite() {
                 r.error(&format!("{p}/value"), "not a finite number");
             }
-            if !promoted.contains(pe.param.as_str()) {
+            match (&pe.param, &pe.target) {
+                (Some(name), None) => {
+                    if !promoted.contains(name.as_str()) {
+                        r.warn(
+                            &format!("{p}/param"),
+                            format!("{name:?} is not a promoted parameter of this track; ignored"),
+                        );
+                    }
+                }
+                (None, Some(_)) => {}
+                _ => r.error(p, "exactly one of param and target"),
+            }
+            if let Curve::Other(name) = &pe.curve {
                 r.warn(
-                    &format!("{p}/param"),
-                    format!(
-                        "{:?} is not a promoted parameter of this track; ignored",
-                        pe.param
-                    ),
+                    &format!("{p}/curve"),
+                    format!("{name:?} is not a curve this version knows; linear"),
                 );
             }
             check_extensions(r, p, &pe.extensions, doc);
@@ -1250,80 +1282,24 @@ fn check_render_files(r: &mut Report, doc: &Document) {
     }
 }
 
-/// One lane per target on a track, the target as it resolves (spec 6.8): a promoted name and
-/// the device parameter it names are one target. A reader plays the first by id of two and keeps
-/// both, so a second is a warning, never a refusal.
-fn check_one_lane_per_target(r: &mut Report, p: &str, t: &Track) {
-    let resolved = |target: &Target| -> Option<String> {
-        match (
-            &target.device,
-            &target.param,
-            &target.channel,
-            &target.parameter,
-        ) {
-            (Some(device), Some(param), None, None) => {
-                Some(format!("device {} {param}", device.as_str()))
-            }
-            (None, None, Some(channel), None) => Some(format!(
-                "channel {channel} {}",
-                target.to.as_ref().map(Id::as_str).unwrap_or("")
-            )),
-            (None, None, None, Some(name)) => Some(
-                match t.parameters.iter().find(|promoted| &promoted.name == name) {
-                    Some(promoted) => {
-                        format!("device {} {}", promoted.device.as_str(), promoted.param)
-                    }
-                    None => format!("parameter {name}"),
-                },
-            ),
-            _ => None,
-        }
-    };
-    let mut first: HashMap<String, &str> = HashMap::new();
-    for lane in &t.automation {
-        if let Some(key) = resolved(&lane.target) {
-            let id = lane.id.as_str();
-            first
-                .entry(key)
-                .and_modify(|held| *held = (*held).min(id))
-                .or_insert(id);
-        }
-    }
-    for (i, lane) in t.automation.iter().enumerate() {
-        if let Some(key) = resolved(&lane.target) {
-            if first[&key] != lane.id.as_str() {
-                r.warn(
-                    &format!("{p}/automation/{i}/target"),
-                    format!("a second lane for this target; {} plays", first[&key]),
-                );
-            }
-        }
-    }
-}
-
-fn check_lane(
+/// A `param` event's target (spec 6.8): exactly one form, a device of this track or a send to a
+/// track (a dangling one warned, never refused). Returns the range its values keep.
+fn check_target(
     r: &mut Report,
     p: &str,
-    lane: &AutomationLane,
+    t: &Target,
     device_ids: &HashSet<&str>,
-    promoted: &HashSet<&str>,
     ids: &Ids<'_>,
-    doc: &Document,
-) {
-    let t = &lane.target;
-    let forms = [
-        t.device.is_some() || t.param.is_some(),
-        t.channel.is_some(),
-        t.parameter.is_some(),
-    ];
-    let (lo, hi): (f64, f64) = match forms.iter().filter(|f| **f).count() {
+) -> (f64, f64) {
+    let forms = [t.device.is_some() || t.param.is_some(), t.channel.is_some()];
+    match forms.iter().filter(|f| **f).count() {
         1 if t.device.is_some() => {
             if t.param.is_none() {
-                r.error(&format!("{p}/target"), "a device target needs a param");
+                r.error(p, "a device target needs a param");
             }
             if !device_ids.contains(t.device.as_ref().map(Id::as_str).unwrap_or("")) {
                 r.warn(
-                    &format!("{p}/target/device"),
+                    &format!("{p}/device"),
                     "not a device of this track; dangling",
                 );
             }
@@ -1338,59 +1314,47 @@ fn check_lane(
             "send" => {
                 match &t.to {
                     Some(to) if ids.tracks.contains(to.as_str()) => {}
-                    Some(_) => r.warn(&format!("{p}/target/to"), "not a track; dangling"),
-                    None => r.error(&format!("{p}/target"), "a send target needs a to"),
+                    Some(_) => r.warn(&format!("{p}/to"), "not a track; dangling"),
+                    None => r.error(p, "a send target needs a to"),
                 }
                 (0.0, GAIN_MAX)
             }
             other => {
                 r.error(
-                    &format!("{p}/target/channel"),
+                    &format!("{p}/channel"),
                     format!("{other:?} is not gain, pan, mute or send"),
                 );
                 (f64::NEG_INFINITY, f64::INFINITY)
             }
         },
-        1 => {
-            if !promoted.contains(t.parameter.as_deref().unwrap_or("")) {
-                r.warn(
-                    &format!("{p}/target/parameter"),
-                    "not a promoted parameter of this track; dangling",
-                );
-            }
-            (f64::NEG_INFINITY, f64::INFINITY)
-        }
         _ => {
-            r.error(
-                &format!("{p}/target"),
-                "exactly one of device+param, channel, or parameter",
-            );
+            r.error(p, "exactly one of device+param, or channel");
             (f64::NEG_INFINITY, f64::INFINITY)
         }
-    };
-    check_increasing(
-        r,
-        &format!("{p}/points"),
-        lane.points.iter().map(|pt| pt.at),
-    );
-    for (i, pt) in lane.points.iter().enumerate() {
-        check_tick(r, &format!("{p}/points/{i}/at"), pt.at);
+    }
+}
+
+/// The points of a value curve (spec 6.3): strictly increasing ticks, finite values within
+/// `lo` and `hi`, a curve this version knows.
+fn check_points(r: &mut Report, p: &str, points: &[Point], (lo, hi): (f64, f64)) {
+    check_increasing(r, p, points.iter().map(|pt| pt.at));
+    for (i, pt) in points.iter().enumerate() {
+        check_tick(r, &format!("{p}/{i}/at"), pt.at);
         if !pt.value.is_finite() {
-            r.error(&format!("{p}/points/{i}/value"), "not a finite number");
+            r.error(&format!("{p}/{i}/value"), "not a finite number");
         } else if pt.value < lo || pt.value > hi {
             r.error(
-                &format!("{p}/points/{i}/value"),
+                &format!("{p}/{i}/value"),
                 format!("not within {lo} and {hi}"),
             );
         }
         if let Curve::Other(name) = &pt.curve {
             r.warn(
-                &format!("{p}/points/{i}/curve"),
+                &format!("{p}/{i}/curve"),
                 format!("{name:?} is not a curve this version knows; linear"),
             );
         }
     }
-    check_extensions(r, p, &lane.extensions, doc);
 }
 
 fn check_loop_range(r: &mut Report, p: &str, l: &LoopRange, pattern_length: Option<i64>) {
@@ -1581,38 +1545,50 @@ mod tests {
         validate(d).errors().map(|i| i.pointer.clone()).collect()
     }
 
+    /// Automation in patterns (6.7, 6.8): a param event's one of `param` and `target`, its value
+    /// within its target's range; two parts setting one target at once, the target as it
+    /// resolves, warned; a note in an automation pattern warned; a track's lanes from before kept
+    /// as keys this version doesn't know.
     #[test]
-    fn a_second_lane_for_a_target_as_it_resolves_only_warns() {
+    fn automation_lives_in_patterns_and_two_parts_on_one_target_only_warn() {
         let d = doc(r#", "tracks": [{"id": "trk_a",
             "devices": [{"id": "dev_a", "role": "instrument", "plugin": "clap:x"}],
             "parameters": [{"name": "cutoff", "device": "dev_a", "param": "7"}],
-            "automation": [
-                {"id": "aut_b", "target": {"parameter": "cutoff"}},
-                {"id": "aut_a", "target": {"device": "dev_a", "param": "7"}},
-                {"id": "aut_c", "target": {"channel": "gain"}},
-                {"id": "aut_d", "target": {"channel": "send", "to": "trk_a"}},
-                {"id": "aut_e", "target": {"channel": "gain"}}]}]"#);
+            "patterns": [
+              {"id": "pat_a", "length": 3840, "automation": true, "events": [
+                {"type": "param", "id": "evt_a", "at": 0, "target": {"device": "dev_a", "param": "7"}, "value": 0.5, "curve": "linear"},
+                {"type": "note", "id": "evt_b", "at": 0, "length": 960, "pitch": 60, "velocity": 0.8}]},
+              {"id": "pat_b", "length": 3840, "events": [
+                {"type": "param", "id": "evt_c", "at": 960, "param": "cutoff", "value": 0.25},
+                {"type": "param", "id": "evt_d", "at": 0, "target": {"channel": "pan"}, "value": 2}]}],
+            "parts": [
+              {"id": "prt_a", "pattern": "pat_a", "at": 0, "length": 3840},
+              {"id": "prt_b", "pattern": "pat_b", "at": 1920, "length": 3840}],
+            "automation": [{"id": "aut_a", "target": {"channel": "gain"}}]}]"#);
         let r = validate(&d);
-        assert!(r.is_valid(), "{:?}", r.issues);
-        // Read sorts the lanes by id: aut_a, aut_b, aut_c, aut_d, aut_e.
-        let second: Vec<(String, String)> = r
-            .warnings()
-            .filter(|w| w.message.contains("a second lane"))
-            .map(|w| (w.pointer.clone(), w.message.clone()))
-            .collect();
         assert_eq!(
-            second,
-            [
-                (
-                    "/tracks/0/automation/1/target".to_owned(),
-                    "a second lane for this target; aut_a plays".to_owned()
-                ),
-                (
-                    "/tracks/0/automation/4/target".to_owned(),
-                    "a second lane for this target; aut_c plays".to_owned()
-                ),
-            ]
+            errors(&d),
+            ["/tracks/0/patterns/1/events/1/value"],
+            "pan 2 is outside −1 to 1"
         );
+        let warned = |pointer: &str, what: &str| {
+            r.warnings()
+                .any(|w| w.pointer == pointer && w.message.contains(what))
+        };
+        assert!(warned("/tracks/0/parts/1", "while part prt_a does"));
+        assert!(warned(
+            "/tracks/0/patterns/0/events/1",
+            "automation pattern"
+        ));
+        assert!(
+            d.tracks[0].unknown.keys().any(|k| k.0 == "automation"),
+            "the lanes kept"
+        );
+        let both = doc(
+            r#", "tracks": [{"id": "trk_a", "patterns": [{"id": "pat_a", "length": 960, "events": [
+            {"type": "param", "id": "evt_a", "at": 0, "param": "x", "target": {"channel": "gain"}, "value": 1}]}]}]"#,
+        );
+        assert_eq!(errors(&both), ["/tracks/0/patterns/0/events/0"]);
     }
 
     /// A plugin document (7.9): one per api and factory, at least one plugin, each once and in no

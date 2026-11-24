@@ -70,6 +70,10 @@
         "name": "Example limiter",
         "plugin": "builtin:example:limiter"
       }
+    ],
+    "automation": [
+      {"at": 38400, "value": 0.891},
+      {"at": 46080, "value": 0, "curve": "hold"}
     ]
   },
   "tracks": [
@@ -202,6 +206,27 @@
               "renders": [
                 {"file": "renders/Verse-bass_120.wav", "sha256": "3be45e0b8fe1c5abf53964397532cf63baba6f5e84e1850c0a9d845735956a34", "name": "Verse bass, without effects, at 120 bpm", "sample_rate": 8000, "channels": 1, "frames": 16000, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 0, "to": 3840, "bpm": 120, "fingerprint": "2f8ecbe149e640e34a59b42f52b87c06be1f9178911acb49cb2050d1d24bf989"}
               ]
+            },
+            {
+              "id": "pat_01K743R0J2B9D000000000YGJ2",
+              "name": "Fader ride",
+              "length": 15360,
+              "automation": true,
+              "events": [
+                {"type": "param", "id": "evt_01K743R0J3B9D000000000YGJ3", "at": 0, "target": {"channel": "gain"}, "value": 1, "curve": "linear"},
+                {"type": "param", "id": "evt_01K743R0J4B9D000000000YGJ4", "at": 15360, "target": {"channel": "gain"}, "value": 0.5}
+              ]
+            },
+            {
+              "id": "pat_01K743R0JAB9D000000000YGJA",
+              "name": "Bass ride",
+              "length": 7680,
+              "automation": true,
+              "events": [
+                {"type": "param", "id": "evt_01K743R0JBB9D000000000YGJB", "at": 0, "target": {"device": "dev_01K742SGC5B9D00000000000C5", "param": "1"}, "value": 0.2},
+                {"type": "param", "id": "evt_01K743R0JCB9D000000000YGJC", "at": 0, "target": {"channel": "gain"}, "value": 0.5, "curve": "linear"},
+                {"type": "param", "id": "evt_01K743R0JDB9D000000000YGJD", "at": 7680, "target": {"channel": "gain"}, "value": 0.7943}
+              ]
             }
           ],
           "parts": [
@@ -212,43 +237,13 @@
             {"id": "prt_01K742SGBDB9D00000000000BD", "pattern": "pat_01K742SGB8B9D00000000000B8", "at": 23040, "length": 3840, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"},
             {"id": "prt_01K742SGBEB9D00000000000BE", "pattern": "pat_01K742SGB8B9D00000000000B8", "at": 26880, "length": 3840, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"},
             {"id": "prt_01K742SGBFB9D00000000000BF", "pattern": "pat_01K742SGB8B9D00000000000B8", "at": 30720, "length": 3840, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"},
-            {"id": "prt_01K742SGBGB9D00000000000BG", "pattern": "pat_01K742SGB8B9D00000000000B8", "at": 34560, "length": 3840, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"}
-          ],
-          "automation": [
-            {
-              "id": "aut_01K742SGBHB9D00000000000BH",
-              "target": {
-                "parameter": "cutoff"
-              },
-              "points": [
-                {"at": 23040, "value": 120},
-                {"at": 38400, "value": 2400, "curve": "hold"}
-              ]
-            },
-            {
-              "id": "aut_01K742SGC6B9D00000000000C6",
-              "target": {
-                "device": "dev_01K742SGC5B9D00000000000C5",
-                "param": "1"
-              },
-              "points": [
-                {"at": 0, "value": 0.2, "curve": "hold"}
-              ]
-            },
-            {
-              "id": "aut_01K742SGC7B9D00000000000C7",
-              "target": {
-                "channel": "gain"
-              },
-              "points": [
-                {"at": 0, "value": 0.5},
-                {"at": 7680, "value": 0.7943, "curve": "hold"}
-              ]
-            }
+            {"id": "prt_01K742SGBGB9D00000000000BG", "pattern": "pat_01K742SGB8B9D00000000000B8", "at": 34560, "length": 3840, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"},
+            {"id": "prt_01K743R0J5B9D000000000YGJ5", "pattern": "pat_01K743R0J2B9D000000000YGJ2", "at": 23040, "length": 15360, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"},
+            {"id": "prt_01K743R0JEB9D000000000YGJE", "pattern": "pat_01K743R0JAB9D000000000YGJA", "at": 0, "length": 7680, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"}
           ],
           "renders": [
-            {"file": "renders/Bass_dry.wav", "sha256": "69ed39c953f0a3351e2d356aa1397462059bd0aaeea31bd4773bad4522a9d201", "name": "Bass, without effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 7680, "to": 23040, "fingerprint": "e4b814aedbb04b83d0e8cabacd15b97c7b2f3844025ef5aa2d3867a4ec10fed5"},
-            {"file": "renders/Bass_wet.wav", "sha256": "63a3e6e23fb4cb237b1ee889f7cf2dca1d3a6eb4e7ee2d312bdfc7533147ec3e", "name": "Bass, with effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY", "dev_01K742SGC5B9D00000000000C5"], "from": 7680, "to": 23040, "fingerprint": "3ab0b4ea3e764bd04c88878cc73f3ae2fb84e8e53158deb6c98b89261b131219"}
+            {"file": "renders/Bass_dry.wav", "sha256": "69ed39c953f0a3351e2d356aa1397462059bd0aaeea31bd4773bad4522a9d201", "name": "Bass, without effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 7680, "to": 23040, "fingerprint": "b78ec5ed16147cd0241473fe41c4e2cc1106ce2e77b205eaab6df4a25d14b76c"},
+            {"file": "renders/Bass_wet.wav", "sha256": "63a3e6e23fb4cb237b1ee889f7cf2dca1d3a6eb4e7ee2d312bdfc7533147ec3e", "name": "Bass, with effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY", "dev_01K742SGC5B9D00000000000C5"], "from": 7680, "to": 23040, "fingerprint": "ca6335353b8067d471252bc6aadde83ea04f0f1b5b844cdc2b94fcf0d8ea5382"}
           ],
           "slots": [
             {"scene": "scn_01K742SGC4B9D00000000000C4", "pattern": "pat_01K742SGB8B9D00000000000B8", "loop": {"start": 0, "end": 3840}}
@@ -269,27 +264,21 @@
           "plugin": "builtin:example:glue"
         }
       ],
-      "automation": [
+      "patterns": [
         {
-          "id": "aut_01K742SGCAB9D00000000000CA",
-          "target": {
-            "channel": "send",
-            "to": "trk_01K742SGBZB9D00000000000BZ"
-          },
-          "points": [
-            {"at": 0, "value": 0.1, "curve": "hold"}
-          ]
-        },
-        {
-          "id": "aut_01K742SGCBB9D00000000000CB",
-          "target": {
-            "channel": "mute"
-          },
-          "points": [
-            {"at": 34560, "value": 1, "curve": "hold"},
-            {"at": 38400, "value": 0, "curve": "hold"}
+          "id": "pat_01K743R0JFB9D000000000YGJF",
+          "name": "Folder ride",
+          "length": 42240,
+          "automation": true,
+          "events": [
+            {"type": "param", "id": "evt_01K743R0JGB9D000000000YGJG", "at": 0, "target": {"channel": "send", "to": "trk_01K742SGBZB9D00000000000BZ"}, "value": 0.1},
+            {"type": "param", "id": "evt_01K743R0JHB9D000000000YGJH", "at": 34560, "target": {"channel": "mute"}, "value": 1},
+            {"type": "param", "id": "evt_01K743R0JJB9D000000000YGJJ", "at": 38400, "target": {"channel": "mute"}, "value": 0}
           ]
         }
+      ],
+      "parts": [
+        {"id": "prt_01K743R0JKB9D000000000YGJK", "pattern": "pat_01K743R0JFB9D000000000YGJF", "at": 0, "length": 42240}
       ]
     },
     {

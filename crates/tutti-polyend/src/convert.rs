@@ -34,8 +34,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 use tutti::render::sha256_hex;
 use tutti::{
-    Device, Document, Event, Generator, Id, Lane, Note, Part, Pattern, TempoPoint, Track, Unknown,
-    Zone,
+    Curve, Device, Document, Event, Generator, Id, Lane, Note, ParamEvent, Part, Pattern, Target,
+    TempoPoint, Track, Unknown, Zone,
 };
 use tutti_convert::{
     Contents, Conversion, Error, Found, Place, Progress, Put, Report, Source, derived_id,
@@ -313,8 +313,8 @@ fn delay_device(id: Id, d: &crate::files::Delay, bpm: f64) -> Device {
     effect_device(id, DELAY, "MXM FX Delay: the Tracker's delay", params)
 }
 
-/// The fewest ticks a pan LFO's cycle takes in its lane (a sixteenth's twentieth): the Tracker's
-/// fastest, a 64th of a step, is held to it.
+/// The fewest ticks a pan LFO's cycle takes in its pattern's automation (a sixteenth's
+/// twentieth): the Tracker's fastest, a 64th of a step, is held to it.
 const PAN_LFO_FASTEST: i64 = 12;
 
 /// A pan LFO's points over the notes it plays under: from each note's start, the firmware's
@@ -1082,6 +1082,15 @@ pub fn to_tutti(
         let mut beat_used = false;
         let velocity = |n: &Played| levels.as_ref().map_or(n.velocity, |l| l.velocity(n));
 
+        // A pan LFO is the track's pan automation: a Polyend track plays one note at a time, and the
+        // LFO restarts with each note, as the Tracker does, so its points are its pattern's (spec
+        // 6.8): the same wherever the pattern plays.
+        let pan_lfo_of = model
+            .instruments
+            .get(&instrument)
+            .and_then(|inst| inst.head.lfo(crate::files::ENV_PAN))
+            .filter(|l| l.amount != 0.0);
+        let mut pan_held = false;
         // Each slot's notes, as a pattern of their own; identical slots of one pattern share it.
         let mut variants: BTreeMap<u8, Vec<Signature>> = BTreeMap::new();
         let mut patterns: BTreeMap<String, Pattern> = BTreeMap::new();
@@ -1151,6 +1160,24 @@ pub fn to_tutti(
                         );
                         pattern.events.push(Event::Note(note));
                     }
+                    if let Some(lfo) = &pan_lfo_of {
+                        let mut sorted: Vec<&Played> = notes.clone();
+                        sorted.sort_by_key(|n| n.at);
+                        let (points, held) = pan_lfo(lfo, &sorted);
+                        pan_held |= held;
+                        for (k, point) in points.iter().enumerate() {
+                            let mut change = ParamEvent::of(
+                                ids.id("evt", &[&p, &t, &i, &v, "pan", &k.to_string()]),
+                                point["at"].as_i64().expect("a tick") - slot.at,
+                                Target::channel("pan"),
+                                point["value"].as_f64().expect("a value"),
+                            );
+                            if point["curve"] == "linear" {
+                                change.curve = Curve::Linear;
+                            }
+                            pattern.events.push(Event::Param(change));
+                        }
+                    }
                     pattern.events.sort_by(|a, b| a.id().cmp(b.id()));
                     pattern
                 });
@@ -1169,32 +1196,12 @@ pub fn to_tutti(
             ));
         }
         child.patterns = patterns.into_values().collect();
-        // A pan LFO is the track's pan automation: a Polyend track plays one note at a time, so
-        // the lane restarts it with each note, as the Tracker does.
-        if let Some(lfo) = model
-            .instruments
-            .get(&instrument)
-            .and_then(|inst| inst.head.lfo(crate::files::ENV_PAN))
-            .filter(|l| l.amount != 0.0)
-        {
-            let mut notes: Vec<&Played> = slots.values().flatten().copied().collect();
-            notes.sort_by_key(|n| n.at);
-            let (points, held) = pan_lfo(&lfo, &notes);
-            if held {
-                report.approximated(format!(
-                    "{}: its pan LFO is faster than the lane's points can follow, so it runs at \
-                     {PAN_LFO_FASTEST} ticks a cycle",
-                    instrument_track_name(&model, instrument)
-                ));
-            }
-            child.automation.push(
-                serde_json::from_value(json!({
-                    "id": ids.id("aut", &[&t, &i, "pan"]),
-                    "target": {"channel": "pan"},
-                    "points": points,
-                }))
-                .expect("a lane"),
-            );
+        if pan_held {
+            report.approximated(format!(
+                "{}: its pan LFO is faster than the automation's points can follow, so it runs at \
+                 {PAN_LFO_FASTEST} ticks a cycle",
+                instrument_track_name(&model, instrument)
+            ));
         }
         if let Some(b) = beat.filter(|b| beat_used && beat_files.insert(b.file.clone())) {
             files.push(Put {

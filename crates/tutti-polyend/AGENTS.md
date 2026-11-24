@@ -59,7 +59,8 @@ Owns `Cargo.toml`, `src/` and `tests/`.
   units, as their `min`, `max` and `unit` say, for the program that builds its state to write as
   CLAP values. The rest kept, and named in the report. A beat-slice instrument's notes play their
   slices as audio pieces of its sample in `audio/`. **A pan LFO is the instrument track's pan
-  automation**, restarted with each note: a Polyend track plays one note at a time.
+  automation**, in each pattern as its `{"channel": "pan"}` events (spec 6.8), restarted with
+  each note: a Polyend track plays one note at a time.
   **The reverb and delay sends go to returns** of MXM Classic Verb and MXM FX Delay (the owner,
   2026-11-04), as the firmware's `modReverbSend` and `modDelaySend` scale them; the effects'
   settings mapped from the Tracker's as near as they allow, written as nice-plug's CLAP values
@@ -108,7 +109,7 @@ ends; micro-move and velocity's order; track 1's length and Break; tempo changes
 cleared tracks; a missing pattern; the conversion's folders, devices, samples, variants and
 lengthened parts; the same document twice; the model read back byte for byte, samples included;
 the volume tables and the dry mix; levels, envelopes, filters, bit depth, slices and beat slices
-as the Tracker plays them; LFOs on the sampler's two and a pan LFO's lane; sends to MXM returns
+as the Tracker plays them; LFOs on the sampler's two and a pan LFO's automation; sends to MXM returns
 as CLAP values;
 instrument files placed by number or refused.
 Every made conversion and every corpus one opens with no warning, not only no error (an unknown
