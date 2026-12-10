@@ -495,7 +495,19 @@ Every event carries `type`, `id` and `at` (pattern ticks, 0 or more). Fallback f
 | `velocity` | number 0 to 1 | yes | | |
 | `release` | number 0 to 1 | no | `0.5` | Release velocity. |
 | `expressions` | object | no | none | Per-note curves, each `[{at, value, curve}]` with `at` relative to the note's start: `pitch` (semitones, any sign), `pressure`, `timbre`, `volume`, `pan` (0 to 1, `pan` −1 to 1). `volume` is a linear gain, 1 leaving the note as played. `curve` as 6.8. |
+| `modulations` | array | no | `[]` | Per-note parameter modulation (below): `[{param \| target, points}]`. |
 | `audio` | object | no | none | An audio piece (below): the note sounds frames of a file instead of the track's instrument. |
+
+**A note's modulations** offset parameters of its instrument for that note alone, as a CLAP
+host's polyphonic modulation does, the instrument's other notes untouched. Each entry names one
+parameter as a `param` event does (below, 6.8), with exactly one of `param`, a promoted name on
+the track, and `target`, `{"device": id, "param": string}`. Its `points` are a curve as
+`expressions`' are, `at` relative to the note's start, each `value` a plain offset added to the
+parameter's value for this note, of either sign, never normalized; a reader keeps the sum within
+the parameter's range. A note carries at most one entry for a parameter, the parameter as it
+resolves (6.8). Fallback: an entry whose parameter resolves to nothing, names the channel or a
+send (a track's, not a note's), or that the reader's instrument can't modulate per note, is kept
+and modulates nothing; the note plays.
 
 A note without `audio` sounds from the track's instrument (7.1). A note with `audio` sounds
 frames of a file: `at` and `length` are the **window** in the pattern during which it sounds, and
@@ -645,7 +657,7 @@ chromatically on its own track.
 - **What it receives.** A note of the folder's (its own, and what the folder itself receives,
   after the folder's note effects; 7.1) reaches the member when its pitch is in `keys` and its
   velocity in `velocities`, and arrives with `transpose` added to its pitch; a pitch taken past 0
-  or 127 is dropped. The note keeps its time, length, velocity, release and expressions. The
+  or 127 is dropped. The note keeps its time, length, velocity, release, expressions and modulations. The
   member's own notes never pass its zone. Down a tree, each member's zone filters what its
   folder passes on, so a note from two folders up passes both zones, both transposes added.
 - **Choke**, worked out from the notes alone, so every reader gets the same:

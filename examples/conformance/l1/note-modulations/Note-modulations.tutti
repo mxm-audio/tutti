@@ -1,0 +1,61 @@
+{
+  "format": "tutti",
+  "version": "1.0",
+  "about": "An open audio project (tutti 1.0): this folder holds every file it uses. Time is integer ticks, 'ppq' per quarter note, placed in seconds by 'tempo'. Audio is placed by (frame, tick) points. Keep what you don't understand.",
+  "spec": "https://github.com/mxm-audio/tutti/blob/main/spec/1.0/tutti.md",
+  "schema": "https://github.com/mxm-audio/tutti/blob/main/schema/1.0/tutti.schema.json",
+  "generator": {
+    "name": "tutti-examples",
+    "version": "1.0",
+    "url": "https://github.com/mxm-audio/tutti"
+  },
+  "dependencies": [
+    {"id": "clap:org.example.parameter-probe", "kind": "plugin", "name": "Parameter probe", "vendor": "Example", "version": "1.0.0", "url": "https://example.org/parameter-probe", "formats": ["clap"]}
+  ],
+  "metadata": {
+    "title": "Note modulations"
+  },
+  "ppq": 960,
+  "tempo": [
+    {"at": 0, "bpm": 120}
+  ],
+  "meter": [
+    {"at": 0, "numerator": 4, "denominator": 4}
+  ],
+  "tracks": [
+    {
+      "id": "trk_01K742SGJ1B9D00000000000J1",
+      "name": "Voices",
+      "devices": [
+        {
+          "id": "dev_01K742SGJ2B9D00000000000J2",
+          "role": "instrument",
+          "name": "Parameter probe",
+          "plugin": "clap:org.example.parameter-probe",
+          "params": [
+            {"id": "1", "name": "Amount", "value": 0.5, "min": 0, "max": 1, "unit": "linear"},
+            {"id": "2", "name": "Frequency", "value": 1000, "min": 20, "max": 20000, "unit": "hertz"}
+          ]
+        }
+      ],
+      "parameters": [
+        {"name": "amount", "device": "dev_01K742SGJ2B9D00000000000J2", "param": "1"}
+      ],
+      "patterns": [
+        {
+          "id": "pat_01K742SGJ6B9D00000000000J6",
+          "name": "Voices",
+          "length": 3840,
+          "events": [
+            {"type": "note", "id": "evt_01K742SGJ3B9D00000000000J3", "at": 0, "length": 3840, "pitch": 60, "velocity": 0.8, "modulations": [{"param": "amount", "points": [{"at": 0, "value": 0}, {"at": 1920, "value": 0.25, "curve": "hold"}]}]},
+            {"type": "note", "id": "evt_01K742SGJ4B9D00000000000J4", "at": 0, "length": 3840, "pitch": 64, "velocity": 0.8, "modulations": [{"target": {"device": "dev_01K742SGJ2B9D00000000000J2", "param": "2"}, "points": [{"at": 0, "value": -500, "curve": "hold"}, {"at": 960, "value": -500}, {"at": 3840, "value": 0, "curve": "hold"}]}]},
+            {"type": "note", "id": "evt_01K742SGJ5B9D00000000000J5", "at": 0, "length": 3840, "pitch": 67, "velocity": 0.8}
+          ]
+        }
+      ],
+      "parts": [
+        {"id": "prt_01K742SGJ7B9D00000000000J7", "pattern": "pat_01K742SGJ6B9D00000000000J6", "at": 0, "length": 3840}
+      ]
+    }
+  ]
+}

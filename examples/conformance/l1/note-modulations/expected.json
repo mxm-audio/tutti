@@ -1,0 +1,92 @@
+{
+  "what": "A note's own modulation of its instrument's parameters (6.7). Three notes at once on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. The offset each note's own voice is given at these ticks, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. The plugin is fictitious: a host checks its own evaluation against these.",
+  "rate": 48000,
+  "notes": [
+    {
+      "note": "evt_01K742SGJ3B9D00000000000J3",
+      "pitch": 60,
+      "param": "amount",
+      "resolves_to": {
+        "device": "dev_01K742SGJ2B9D00000000000J2",
+        "param": "1"
+      },
+      "times": [
+        {
+          "tick": 0,
+          "seconds": 0.0,
+          "sample_48000": 0,
+          "offset": 0.0
+        },
+        {
+          "tick": 480,
+          "seconds": 0.25,
+          "sample_48000": 12000,
+          "offset": 0.0625
+        },
+        {
+          "tick": 960,
+          "seconds": 0.5,
+          "sample_48000": 24000,
+          "offset": 0.125
+        },
+        {
+          "tick": 1920,
+          "seconds": 1.0,
+          "sample_48000": 48000,
+          "offset": 0.25
+        },
+        {
+          "tick": 2880,
+          "seconds": 1.5,
+          "sample_48000": 72000,
+          "offset": 0.25
+        }
+      ]
+    },
+    {
+      "note": "evt_01K742SGJ4B9D00000000000J4",
+      "pitch": 64,
+      "target": {
+        "device": "dev_01K742SGJ2B9D00000000000J2",
+        "param": "2"
+      },
+      "times": [
+        {
+          "tick": 0,
+          "seconds": 0.0,
+          "sample_48000": 0,
+          "offset": -500.0
+        },
+        {
+          "tick": 480,
+          "seconds": 0.25,
+          "sample_48000": 12000,
+          "offset": -500.0
+        },
+        {
+          "tick": 960,
+          "seconds": 0.5,
+          "sample_48000": 24000,
+          "offset": -500.0
+        },
+        {
+          "tick": 1920,
+          "seconds": 1.0,
+          "sample_48000": 48000,
+          "offset": -333.33333333333337
+        },
+        {
+          "tick": 2880,
+          "seconds": 1.5,
+          "sample_48000": 72000,
+          "offset": -166.66666666666669
+        }
+      ]
+    },
+    {
+      "note": "evt_01K742SGJ5B9D00000000000J5",
+      "pitch": 67,
+      "modulations": []
+    }
+  ]
+}

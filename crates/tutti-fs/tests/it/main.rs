@@ -39,6 +39,7 @@ fn track_with_piece(reference: &str, sha256: &str) -> Track {
         velocity: 0.8,
         release: 0.5,
         expressions: None,
+        modulations: Vec::new(),
         audio: Some(AudioPiece {
             file: reference.to_owned(),
             sha256: sha256.to_owned(),

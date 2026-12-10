@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
+use crate::automation;
 use crate::id;
 use crate::id::Id;
 use crate::model::*;
@@ -689,6 +690,9 @@ fn check_track(
         for (j, e) in pat.events.iter().enumerate() {
             let ep = format!("{pp}/events/{j}");
             check_event(r, &ep, e, &names, doc);
+            if let Event::Note(n) = e {
+                check_modulations(r, &ep, n, t, &device_ids, ids);
+            }
             match e {
                 Event::Param(pe) => {
                     if let Some(target) = &pe.target {
@@ -1024,6 +1028,58 @@ fn check_event(r: &mut Report, p: &str, e: &Event, promoted: &HashSet<&str>, doc
                     &format!("{p}/type"),
                     format!("{kind:?} is not an event type this version knows; kept, not played"),
                 );
+            }
+        }
+    }
+}
+
+/// A note's modulations (spec 6.7): each names one parameter, as a `param` event does, a device's
+/// alone, at most once a note as it resolves; its offsets finite, its points in order.
+fn check_modulations(
+    r: &mut Report,
+    p: &str,
+    n: &Note,
+    track: &Track,
+    device_ids: &HashSet<&str>,
+    ids: &Ids<'_>,
+) {
+    let mut seen = HashSet::new();
+    for (i, m) in n.modulations.iter().enumerate() {
+        let mp = format!("{p}/modulations/{i}");
+        let resolved = match (&m.param, &m.target) {
+            (Some(name), None) => {
+                let resolved = automation::resolve_name(track, name);
+                if matches!(resolved, automation::Resolved::Name(_)) {
+                    r.warn(
+                        &format!("{mp}/param"),
+                        format!("{name:?} is not a promoted parameter of this track; ignored"),
+                    );
+                }
+                Some(resolved)
+            }
+            (None, Some(target)) => {
+                check_target(r, &format!("{mp}/target"), target, device_ids, ids);
+                let resolved = automation::resolve(target);
+                if !matches!(resolved, Some(automation::Resolved::Device { .. })) {
+                    r.warn(
+                        &format!("{mp}/target"),
+                        "not a device's parameter: a note modulates its instrument's alone; kept, ignored",
+                    );
+                }
+                resolved
+            }
+            _ => {
+                r.error(&mp, "exactly one of param and target");
+                None
+            }
+        };
+        if resolved.is_some_and(|resolved| !seen.insert(resolved)) {
+            r.error(&mp, "a second entry for the same parameter of this note");
+        }
+        check_increasing(r, &format!("{mp}/points"), m.points.iter().map(|pt| pt.at));
+        for (j, pt) in m.points.iter().enumerate() {
+            if !pt.value.is_finite() {
+                r.error(&format!("{mp}/points/{j}/value"), "not a finite number");
             }
         }
     }
@@ -1635,6 +1691,61 @@ mod tests {
                 "plugin": "clap:a", "state": {{"sha256": "{sha}", "kind": "ara"}}}}]}}]"#
         ));
         assert_eq!(errors(&d), ["/tracks/0/devices/0/state/kind"]);
+    }
+
+    /// A note's modulations (6.7): one of `param` and `target`, a parameter at most once a note as
+    /// it resolves (a promoted name and its device's parameter are one), offsets finite and in
+    /// order; a channel target and a name the track doesn't promote warned, kept.
+    #[test]
+    fn a_notes_modulations_name_each_parameter_once_as_it_resolves() {
+        let notes = |modulations: &str| {
+            doc(&format!(
+                r#", "tracks": [{{"id": "trk_a",
+                "devices": [{{"id": "dev_a", "role": "instrument", "plugin": "clap:x"}}],
+                "parameters": [{{"name": "cutoff", "device": "dev_a", "param": "7"}}],
+                "patterns": [{{"id": "pat_a", "length": 960, "events": [
+                  {{"type": "note", "id": "evt_a", "at": 0, "length": 960, "pitch": 60,
+                    "velocity": 0.8, "modulations": [{modulations}]}}]}}]}}]"#
+            ))
+        };
+        let fine = notes(
+            r#"{"param": "cutoff", "points": [{"at": 0, "value": -0.5}, {"at": 480, "value": 2}]},
+               {"target": {"device": "dev_a", "param": "8"}, "points": [{"at": 0, "value": 3}]}"#,
+        );
+        let r = validate(&fine);
+        assert!(r.is_valid(), "{:?}", r.issues);
+        assert!(
+            !r.issues.iter().any(|i| i.pointer.contains("/modulations")),
+            "{:?}",
+            r.issues
+        );
+        match &fine.tracks[0].patterns[0].events[0] {
+            Event::Note(n) => assert_eq!(n.modulations.len(), 2),
+            other => panic!("{other:?}"),
+        }
+        let twice = notes(
+            r#"{"param": "cutoff", "points": [{"at": 0, "value": 1}]},
+               {"target": {"device": "dev_a", "param": "7"}, "points": [{"at": 480, "value": 1}, {"at": 0, "value": 2}]},
+               {"param": "x", "target": {"device": "dev_a", "param": "9"}, "points": []}"#,
+        );
+        let p = "/tracks/0/patterns/0/events/0/modulations";
+        assert_eq!(
+            errors(&twice),
+            [
+                format!("{p}/1"),
+                format!("{p}/1/points/1/at"),
+                format!("{p}/2"),
+            ]
+        );
+        let kept = notes(
+            r#"{"param": "resonance", "points": []},
+               {"target": {"channel": "gain"}, "points": [{"at": 0, "value": 0.5}]}"#,
+        );
+        let r = validate(&kept);
+        assert!(r.is_valid(), "{:?}", r.issues);
+        let warned = |pointer: &str| r.warnings().any(|w| w.pointer == pointer);
+        assert!(warned(&format!("{p}/0/param")));
+        assert!(warned(&format!("{p}/1/target")));
     }
 
     #[test]

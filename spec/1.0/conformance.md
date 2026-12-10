@@ -64,7 +64,7 @@ Level 0, and: plugins by id for at least one scheme (7.2), states loaded by kind
 authority order kept (7.5), device order honoured (7.1), the missing-plugin behaviour (7.6),
 sends and returns, solo through them (6.2), a folder's notes played on the instruments inside it
 (7.1), through its members' zones, with their chokes (6.12), the patterns' automation with every target form, hold and linear, a part's span and its own value outside it, and the master's (6.8, 6.3), multi-point maps (warps)
-followed and audio following tempo ramps (5.5), per-note expressions (6.7), parameter events
+followed and audio following tempo ramps (5.5), per-note expressions and modulations (6.7), parameter events
 through promoted names (6.8), the meter and key maps (5.3, 5.4), markers (6.9), a plugin's own
 files given to it from its folder (7.8), a plugin's document kept as 7.9 says: restored where the
 program binds plugins to it (ARA), else its covered pieces played as placed, saying so, and an
@@ -108,6 +108,7 @@ fixture is made (a sine, a click, noise), never taken from anywhere.
 | 1 | `sends` | A send to a return, pre- and post-fader, its RMS. |
 | 1 | `warps` | A three-point map against the same material unwarped. |
 | 1 | `expressions` | A per-note pitch curve heard as pitch. |
+| 1 | `note-modulations` | Three notes at once on an instrument of a fictitious plugin: one modulating a promoted parameter, one a device's parameter directly, one neither; the offset each note's own voice is given at these ticks. |
 | 1 | `missing-plugin` | A device of a fictitious plugin with a state, a snapshot and a render: opens, plays the render, keeps the state file, writes edits to `overrides` only. |
 | 1 | `plugin` | A tiny reference CLAP (a sine with one parameter and a state) in `fixtures/clap/`, built with the first Level 1 claimant. |
 | 1 | `return-solo` | A return soloed plays what is sent to it, not its senders' outputs; a post-fader send taps after the pan, a pre-fader one before the mute. |

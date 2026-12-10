@@ -374,6 +374,7 @@ A note, a chord or a param (spec 6.7); an unknown type is kept whole and plays n
 | `velocity` | `unit_interval` | yes |  |  |
 | `release` | `unit_interval` |  | `0.5` |  |
 | `expressions` | `expressions` |  |  |  |
+| `modulations` | array of `modulation` |  | `[]` |  |
 | `audio` | `audio_piece` |  |  |  |
 | `extensions` | `extensions` |  |  |  |
 
@@ -388,6 +389,16 @@ Per-note curves, at relative to the note's start (spec 6.7).
 | `timbre` | array of `point` |  | `[]` |  |
 | `volume` | array of `point` |  | `[]` |  |
 | `pan` | array of `point` |  | `[]` |  |
+
+## `modulation`
+
+A note's own modulation of a parameter of its instrument (spec 6.7): the parameter as a param event names it, and plain offsets added to it for this note alone, at relative to the note's start.
+
+| Key | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `param` | string |  |  | A promoted parameter's name on the track. |
+| `target` | `target` |  |  | A device's parameter, {device, param}. |
+| `points` | array of `point` | yes |  | Plain offsets, any sign; never normalized. |
 
 ## `point`
 

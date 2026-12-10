@@ -9,6 +9,12 @@ declared.
 The first version: the folder, the document, identity, time, the model, extensions and
 versioning, robustness, conformance.
 
+- 2026-12-10: a note's `modulations` (6.7): per-note parameter modulation, each entry a promoted
+  name or a device's parameter and a curve of plain offsets for that note alone, at most one a
+  parameter as it resolves; a parameter it can't reach modulates nothing (newDAWn's owner: "Every
+  note really should have its own modulation"; conformance `note-modulations`). A note's `volume`
+  expression is a linear gain, 1 as played.
+
 - 2026-11-24: automation lives in patterns (6.8; newDAWn's owner: "should automations not be
   pattern based too? Then they can follow the patterns"): a `param` event (6.7) carries a
   `target` (a device's parameter, the channel's gain, pan or mute, a send) or a promoted name,

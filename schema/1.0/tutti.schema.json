@@ -416,6 +416,7 @@
         "velocity": { "$ref": "#/$defs/unit_interval" },
         "release": { "$ref": "#/$defs/unit_interval", "default": 0.5 },
         "expressions": { "$ref": "#/$defs/expressions" },
+        "modulations": { "type": "array", "items": { "$ref": "#/$defs/modulation" }, "default": [] },
         "audio": { "$ref": "#/$defs/audio_piece" },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
@@ -429,6 +430,17 @@
         "timbre": { "type": "array", "items": { "$ref": "#/$defs/point" }, "default": [] },
         "volume": { "type": "array", "items": { "$ref": "#/$defs/point" }, "default": [] },
         "pan": { "type": "array", "items": { "$ref": "#/$defs/point" }, "default": [] }
+      }
+    },
+    "modulation": {
+      "type": "object",
+      "required": ["points"],
+      "description": "A note's own modulation of a parameter of its instrument (spec 6.7): the parameter as a param event names it, and plain offsets added to it for this note alone, at relative to the note's start.",
+      "oneOf": [ { "required": ["param"] }, { "required": ["target"] } ],
+      "properties": {
+        "param": { "type": "string", "minLength": 1, "description": "A promoted parameter's name on the track." },
+        "target": { "$ref": "#/$defs/target", "description": "A device's parameter, {device, param}." },
+        "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "description": "Plain offsets, any sign; never normalized." }
       }
     },
     "point": {

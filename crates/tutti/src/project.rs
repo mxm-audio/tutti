@@ -1325,6 +1325,7 @@ mod tests {
             velocity: 0.8,
             release: 0.5,
             expressions: None,
+            modulations: Vec::new(),
             audio: Some(piece(stored)),
             extensions: Default::default(),
             unknown: Unknown::new(),

@@ -103,6 +103,11 @@ fn main() {
     let folder = l1.join(fixture.name);
     write_project(&folder, &title_case(fixture.name), fixture.project);
     write_json(&folder.join("expected.json"), &fixture.expected);
+    // A note's own modulation of its instrument's parameters (newDAWn's owner, 2026-12-10).
+    let fixture = note_modulations(&mut ids);
+    let folder = l1.join(fixture.name);
+    write_project(&folder, &title_case(fixture.name), fixture.project);
+    write_json(&folder.join("expected.json"), &fixture.expected);
     println!("examples written under {}", examples.display());
 }
 
@@ -361,6 +366,7 @@ fn note(ids: &mut Ids, at: i64, length: i64, pitch: u8, velocity: f64) -> Event 
         velocity,
         release: 0.5,
         expressions: None,
+        modulations: Vec::new(),
         audio: None,
         extensions: Extensions::new(),
         unknown: Unknown::new(),
@@ -875,6 +881,11 @@ fn every_feature(ids: &mut Ids) -> Project {
                 unknown: Unknown::new(),
             });
         }
+        // Its own modulation of the synth's cutoff: 400 Hz up at its start, back over an eighth.
+        n.modulations = vec![Modulation::named(
+            "cutoff",
+            vec![point(0, 400.0, Curve::Linear), point(240, 0.0, Curve::Hold)],
+        )];
     }
     let mut folder = Track::new(ids.next("trk"), "Rhythm");
     folder.color = Some("#777777".to_owned());
@@ -2240,6 +2251,83 @@ fn automation(ids: &mut Ids) -> Fixture {
             "heard": heard_rows,
             "values": values,
             "master": master,
+        }),
+    }
+}
+
+/// note-modulations: three notes at once on an instrument of a fictitious plugin, one modulating a
+/// promoted parameter, one a device's parameter by its id, one neither: what each note's own voice
+/// is given.
+fn note_modulations(ids: &mut Ids) -> Fixture {
+    let mut p = Project::new(generator());
+    let map = time::TempoMap::new(960, &p.document.tempo);
+    let length = 2 * SECOND;
+    let mut track = Track::new(ids.next("trk"), "Voices");
+    let mut probe = device(ids, "instrument", "Parameter probe", PROBE);
+    probe.params = vec![
+        param("1", "Amount", 0.5, 0.0, 1.0, "linear"),
+        param("2", "Frequency", 1000.0, 20.0, 20000.0, "hertz"),
+    ];
+    let probe_id = probe.id.clone();
+    track.devices.push(probe);
+    track
+        .parameters
+        .push(Promoted::new("amount", probe_id.clone(), "1"));
+    // The promoted name: up by 0.25 over the first second, held there.
+    let swell = vec![
+        point(0, 0.0, Curve::Linear),
+        point(SECOND, 0.25, Curve::Hold),
+    ];
+    // The device's parameter by its id: down 500 Hz from the start, back up from half a second
+    // on, by a straight line to its end.
+    let dip = vec![
+        point(0, -500.0, Curve::Hold),
+        point(SECOND / 2, -500.0, Curve::Linear),
+        point(length, 0.0, Curve::Hold),
+    ];
+    let mut swelled = note(ids, 0, length, 60, 0.8);
+    if let Event::Note(n) = &mut swelled {
+        n.modulations = vec![Modulation::named("amount", swell.clone())];
+    }
+    let mut dipped = note(ids, 0, length, 64, 0.8);
+    if let Event::Note(n) = &mut dipped {
+        n.modulations = vec![Modulation::device(probe_id.clone(), "2", dip.clone())];
+    }
+    let plain = note(ids, 0, length, 67, 0.8);
+    let ticks = [0i64, SECOND / 4, SECOND / 2, SECOND, 3 * SECOND / 2];
+    let rows = |points: &[Point]| -> Vec<Value> {
+        ticks
+            .iter()
+            .map(|&tick| {
+                join(
+                    when(&map, tick as f64),
+                    json!({"offset": curve_value(points, tick as f64)}),
+                )
+            })
+            .collect()
+    };
+    let notes = vec![
+        json!({"note": swelled.id(), "pitch": 60, "param": "amount", "resolves_to": {"device": probe_id.as_str(), "param": "1"}, "times": rows(&swell)}),
+        json!({"note": dipped.id(), "pitch": 64, "target": {"device": probe_id.as_str(), "param": "2"}, "times": rows(&dip)}),
+        json!({"note": plain.id(), "pitch": 67, "modulations": []}),
+    ];
+    let pat = pattern(ids, "Voices", length, vec![swelled, dipped, plain]);
+    let pat_id = pat.id.clone();
+    track.patterns.push(pat);
+    track.parts.push(part(ids, &pat_id, 0, length));
+    p.document.tracks.push(track);
+    p.document.dependencies.push(example_dependency(
+        PROBE,
+        "Parameter probe",
+        "parameter-probe",
+    ));
+    Fixture {
+        name: "note-modulations",
+        project: p,
+        expected: json!({
+            "what": "A note's own modulation of its instrument's parameters (6.7). Three notes at once on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. The offset each note's own voice is given at these ticks, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. The plugin is fictitious: a host checks its own evaluation against these.",
+            "rate": 48000,
+            "notes": notes,
         }),
     }
 }

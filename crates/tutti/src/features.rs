@@ -95,6 +95,9 @@ pub fn features(doc: &Document) -> Vec<Feature> {
                         if n.expressions.is_some() {
                             add(feature("expressions", 1));
                         }
+                        if !n.modulations.is_empty() {
+                            add(feature("note modulations", 1));
+                        }
                         if let Some(a) = &n.audio {
                             add(feature("audio", 0));
                             if a.map.len() > 1 {

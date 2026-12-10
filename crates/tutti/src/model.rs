@@ -1285,6 +1285,8 @@ pub struct Note {
     pub release: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expressions: Option<Expressions>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub modulations: Vec<Modulation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio: Option<AudioPiece>,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
@@ -1305,6 +1307,7 @@ impl Note {
             velocity,
             release: half(),
             expressions: None,
+            modulations: Vec::new(),
             audio: None,
             extensions: Extensions::new(),
             unknown: Unknown::new(),
@@ -1335,6 +1338,39 @@ pub struct Expressions {
     pub pan: Vec<Point>,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+/// A note's own modulation of a parameter of its instrument (spec 6.7): the parameter, named as a
+/// `param` event names it, and a curve of plain offsets added to it for this note alone.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Modulation {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub param: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Target>,
+    pub points: Vec<Point>,
+    #[serde(flatten)]
+    pub unknown: Unknown,
+}
+
+impl Modulation {
+    /// A promoted parameter's modulation by `points`.
+    pub fn named(param: &str, points: Vec<Point>) -> Self {
+        Self {
+            param: Some(param.to_owned()),
+            points,
+            ..Self::default()
+        }
+    }
+
+    /// A device parameter's modulation by `points`.
+    pub fn device(device: Id, param: &str, points: Vec<Point>) -> Self {
+        Self {
+            target: Some(Target::device(device, param)),
+            points,
+            ..Self::default()
+        }
+    }
 }
 
 /// A point of a value curve (spec 6.3, 6.7).
