@@ -494,7 +494,7 @@ Every event carries `type`, `id` and `at` (pattern ticks, 0 or more). Fallback f
 | `pitch` | integer 0 to 127 | yes | | MIDI note number; 60 is middle C. |
 | `velocity` | number 0 to 1 | yes | | |
 | `release` | number 0 to 1 | no | `0.5` | Release velocity. |
-| `expressions` | object | no | none | Per-note curves, each `[{at, value, curve}]` with `at` relative to the note's start: `pitch` (semitones, any sign), `pressure`, `timbre`, `volume`, `pan` (0 to 1, `pan` −1 to 1). `curve` as 6.8. |
+| `expressions` | object | no | none | Per-note curves, each `[{at, value, curve}]` with `at` relative to the note's start: `pitch` (semitones, any sign), `pressure`, `timbre`, `volume`, `pan` (0 to 1, `pan` −1 to 1). `volume` is a linear gain, 1 leaving the note as played. `curve` as 6.8. |
 | `audio` | object | no | none | An audio piece (below): the note sounds frames of a file instead of the track's instrument. |
 
 A note without `audio` sounds from the track's instrument (7.1). A note with `audio` sounds
