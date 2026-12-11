@@ -406,7 +406,7 @@ unchanged).
 **The master's `automation`** is its gain over the song, the one automation that isn't a
 pattern's (6.8), as the master has no parts: `[{at, value, curve}]`, strictly increasing in `at`
 (ticks of the song), `value` a linear gain, `curve` `hold` or `linear` (the default; fallback
-`linear`), how the value runs to the next point. Its value at a tick: at a point's `at`, the
+`linear`), how the value runs to the next point, and `curvature` (6.7), bending a `linear` one. Its value at a tick: at a point's `at`, the
 point's value; after a `hold` point, its value until the next point; after a `linear` point, the
 straight line in ticks to the next point's value; before the first point the first point's value,
 after the last point the last point's. With no points the master's gain is `gain`; with points,
@@ -494,20 +494,47 @@ Every event carries `type`, `id` and `at` (pattern ticks, 0 or more). Fallback f
 | `pitch` | integer 0 to 127 | yes | | MIDI note number; 60 is middle C. |
 | `velocity` | number 0 to 1 | yes | | |
 | `release` | number 0 to 1 | no | `0.5` | Release velocity. |
-| `expressions` | object | no | none | Per-note curves, each `[{at, value, curve}]` with `at` relative to the note's start: `pitch` (semitones, any sign), `pressure`, `timbre`, `volume`, `pan` (0 to 1, `pan` −1 to 1). `volume` is a linear gain, 1 leaving the note as played. `curve` as 6.8. |
+| `expressions` | object | no | none | Per-note curves, each `[{at, value, curve, curvature, spread}]` with `at` relative to the note's start: `pitch` (semitones, any sign), `pressure`, `timbre`, `volume`, `pan` (0 to 1, `pan` −1 to 1). `volume` is a linear gain, 1 leaving the note as played. `curve` as 6.8; `curvature` and `spread` below. |
 | `modulations` | array | no | `[]` | Per-note parameter modulation (below): `[{param \| target, points}]`. |
 | `audio` | object | no | none | An audio piece (below): the note sounds frames of a file instead of the track's instrument. |
 
-**A note's modulations** offset parameters of its instrument for that note alone, as a CLAP
-host's polyphonic modulation does, the instrument's other notes untouched. Each entry names one
-parameter as a `param` event does (below, 6.8), with exactly one of `param`, a promoted name on
-the track, and `target`, `{"device": id, "param": string}`. Its `points` are a curve as
-`expressions`' are, `at` relative to the note's start, each `value` a plain offset added to the
-parameter's value for this note, of either sign, never normalized; a reader keeps the sum within
-the parameter's range. A note carries at most one entry for a parameter, the parameter as it
-resolves (6.8). Fallback: an entry whose parameter resolves to nothing, names the channel or a
-send (a track's, not a note's), or that the reader's instrument can't modulate per note, is kept
-and modulates nothing; the note plays.
+**A note's modulations** offset parameters of its track while the note plays. Each entry names
+one parameter as a `param` event does (below, 6.8), with exactly one of `param`, a promoted name on
+the track, and `target`: a device's parameter, the channel's `gain`, `pan` or `mute`, or a send.
+Its `points` are a curve as `expressions`' are, `at` relative to the note's start, each `value` a
+plain offset added to the parameter's value, of either sign, never normalized, in the units 6.8
+gives the target; a reader keeps the sum within the parameter's range. A note carries at most one
+entry for a parameter, the parameter as it resolves (6.8). How the offset is applied:
+
+- **Per note**, when the parameter belongs to the instrument that plays the note and the
+  instrument can modulate it per note (a CLAP host's polyphonic modulation): the offset reaches
+  that note's voice alone, the instrument's other notes untouched.
+- **As one value**, for every other parameter (an effect's, the channel's, a send's, or an
+  instrument's that it can't modulate per note): the track keeps one offset for the parameter,
+  and **the note that started last** among those modulating it sets it, with its curve. Of notes
+  starting at one tick, the later in the pattern's `events` leads. After its end the leading note
+  holds its last value **through its release**, until another note modulating the parameter
+  starts or the note's voice ends, as far as the reader knows it (a reader that can't know holds
+  it to the note's end); then the offset is 0.
+
+A note with `audio` (below) may carry modulations, applied as one value; it carries no
+`expressions`. Fallback: an entry whose parameter resolves to nothing is kept and modulates
+nothing; the note plays.
+
+**A curve's points bend and spread.** A point of `expressions` or `modulations` may carry:
+
+- `curvature`, a number −1 to 1, default 0: bends a `linear` segment from the point to the next.
+  At `t`, 0 to 1 of the way along it in ticks, the value is `a + (b − a) · f(t)`, with
+  `f(t) = (e^(k·t) − 1) / (e^k − 1)` and `k = 6 · curvature`; `f(t) = t` at curvature 0. A
+  positive curvature starts slow and ends fast, a negative one the other way round. A `hold`
+  segment ignores it. Worked example: from 0 to 1 over 960 ticks at curvature 0.5 (`k = 3`), the
+  value at tick 480 is `(e^1.5 − 1) / (e^3 − 1)` ≈ 0.1824.
+- `spread`, a number 0 or above, in the curve's units, default 0: each time the note plays, the
+  point's value is drawn anew within `value ± spread`, then kept within the curve's domain, and
+  the curve runs through the drawn values. How it's drawn is the reader's; a reader that plays
+  the project twice the same way should draw the same values, so a render repeats.
+
+The master's points (6.3) take `curvature` as these do; a `spread` there is kept and ignored.
 
 A note without `audio` sounds from the track's instrument (7.1). A note with `audio` sounds
 frames of a file: `at` and `length` are the **window** in the pattern during which it sounds, and

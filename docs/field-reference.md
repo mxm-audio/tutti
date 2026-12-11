@@ -392,12 +392,12 @@ Per-note curves, at relative to the note's start (spec 6.7).
 
 ## `modulation`
 
-A note's own modulation of a parameter of its instrument (spec 6.7): the parameter as a param event names it, and plain offsets added to it for this note alone, at relative to the note's start.
+A note's own modulation of a parameter of its track (spec 6.7): the parameter as a param event names it, and plain offsets added to it while the note plays, per note where the instrument can take it, else as one value the latest note sets; at relative to the note's start.
 
 | Key | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `param` | string |  |  | A promoted parameter's name on the track. |
-| `target` | `target` |  |  | A device's parameter, {device, param}. |
+| `target` | `target` |  |  | A device's parameter, the channel's gain, pan or mute, or a send. |
 | `points` | array of `point` | yes |  | Plain offsets, any sign; never normalized. |
 
 ## `point`
@@ -407,6 +407,8 @@ A note's own modulation of a parameter of its instrument (spec 6.7): the paramet
 | `at` | `ticks` | yes |  |  |
 | `value` | number | yes |  |  |
 | `curve` | `curve` |  | `"linear"` |  |
+| `curvature` | number, ≥ -1, ≤ 1 |  | `0` | Bends a linear segment to the next point (spec 6.7). |
+| `spread` | number, ≥ 0 |  | `0` | A note's curves: the value is drawn anew within value ± spread each time the note plays (spec 6.7). |
 
 ## `audio_piece`
 

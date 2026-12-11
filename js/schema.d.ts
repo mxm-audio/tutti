@@ -357,6 +357,14 @@ export interface Point {
    * hold or linear; an unknown name reads as linear (spec 5.2, 6.3, 6.7).
    */
   curve?: string;
+  /**
+   * Bends a linear segment to the next point (spec 6.7).
+   */
+  curvature?: number;
+  /**
+   * A note's curves: the value is drawn anew within value ± spread each time the note plays (spec 6.7).
+   */
+  spread?: number;
   [k: string]: unknown;
 }
 /**

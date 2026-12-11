@@ -193,7 +193,7 @@
               "name": "Verse bass",
               "length": 3840,
               "events": [
-                {"type": "note", "id": "evt_01K742SGAZB9D00000000000AZ", "at": 0, "length": 420, "pitch": 45, "velocity": 0.8, "release": 0.6, "expressions": {"pitch": [{"at": 0, "value": -0.5}, {"at": 240, "value": 0, "curve": "hold"}], "pressure": [{"at": 0, "value": 0.6, "curve": "hold"}], "timbre": [{"at": 0, "value": 0.3, "curve": "hold"}], "volume": [{"at": 0, "value": 0.9}]}, "modulations": [{"param": "cutoff", "points": [{"at": 0, "value": 400}, {"at": 240, "value": 0, "curve": "hold"}]}]},
+                {"type": "note", "id": "evt_01K742SGAZB9D00000000000AZ", "at": 0, "length": 420, "pitch": 45, "velocity": 0.8, "release": 0.6, "expressions": {"pitch": [{"at": 0, "value": -0.5}, {"at": 240, "value": 0, "curve": "hold"}], "pressure": [{"at": 0, "value": 0.6, "curve": "hold"}], "timbre": [{"at": 0, "value": 0.3, "curve": "hold"}], "volume": [{"at": 0, "value": 0.9}]}, "modulations": [{"param": "cutoff", "points": [{"at": 0, "value": 400, "curvature": -0.5, "spread": 50}, {"at": 240, "value": 0, "curve": "hold"}]}]},
                 {"type": "note", "id": "evt_01K742SGB0B9D00000000000B0", "at": 480, "length": 420, "pitch": 45, "velocity": 0.8},
                 {"type": "note", "id": "evt_01K742SGB1B9D00000000000B1", "at": 960, "length": 420, "pitch": 52, "velocity": 0.8},
                 {"type": "note", "id": "evt_01K742SGB2B9D00000000000B2", "at": 1440, "length": 420, "pitch": 48, "velocity": 0.8},
@@ -204,7 +204,7 @@
                 {"type": "param", "id": "evt_01K742SGB7B9D00000000000B7", "at": 1920, "param": "cutoff", "value": 440}
               ],
               "renders": [
-                {"file": "renders/Verse-bass_120.wav", "sha256": "3be45e0b8fe1c5abf53964397532cf63baba6f5e84e1850c0a9d845735956a34", "name": "Verse bass, without effects, at 120 bpm", "sample_rate": 8000, "channels": 1, "frames": 16000, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 0, "to": 3840, "bpm": 120, "fingerprint": "5c7baa3b4aff45c1132683df36de85e9197e4cc190896a9d992f4e47ea1ea9cb"}
+                {"file": "renders/Verse-bass_120.wav", "sha256": "3be45e0b8fe1c5abf53964397532cf63baba6f5e84e1850c0a9d845735956a34", "name": "Verse bass, without effects, at 120 bpm", "sample_rate": 8000, "channels": 1, "frames": 16000, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 0, "to": 3840, "bpm": 120, "fingerprint": "27058f35f8da4b74eff6374f29cf7a3b42f4cbbbe60030d2029743435086667b"}
               ]
             },
             {
@@ -242,8 +242,8 @@
             {"id": "prt_01K743R0JEB9D000000000YGJE", "pattern": "pat_01K743R0JAB9D000000000YGJA", "at": 0, "length": 7680, "offset": 480, "loop": {"start": 0, "end": 1920}, "name": "Half bass"}
           ],
           "renders": [
-            {"file": "renders/Bass_dry.wav", "sha256": "69ed39c953f0a3351e2d356aa1397462059bd0aaeea31bd4773bad4522a9d201", "name": "Bass, without effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 7680, "to": 23040, "fingerprint": "255cb0e5186197679eed09828b9f5bb8739e7660e102bb63d8518e870493d93c"},
-            {"file": "renders/Bass_wet.wav", "sha256": "63a3e6e23fb4cb237b1ee889f7cf2dca1d3a6eb4e7ee2d312bdfc7533147ec3e", "name": "Bass, with effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY", "dev_01K742SGC5B9D00000000000C5"], "from": 7680, "to": 23040, "fingerprint": "8f90505230f078149ff96618106107a13437acd18b78f0cfc03e2e9b3a245079"}
+            {"file": "renders/Bass_dry.wav", "sha256": "69ed39c953f0a3351e2d356aa1397462059bd0aaeea31bd4773bad4522a9d201", "name": "Bass, without effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY"], "from": 7680, "to": 23040, "fingerprint": "bc6614ba023735459070ba40bcb03e3800f0f68df692eb9ef998447f14a8175b"},
+            {"file": "renders/Bass_wet.wav", "sha256": "63a3e6e23fb4cb237b1ee889f7cf2dca1d3a6eb4e7ee2d312bdfc7533147ec3e", "name": "Bass, with effects", "sample_rate": 8000, "channels": 1, "frames": 88276, "devices": ["dev_01K742SGAYB9D00000000000AY", "dev_01K742SGC5B9D00000000000C5"], "from": 7680, "to": 23040, "fingerprint": "1315b3d3d4f7035d6079d8b3bbc4769f6a765c0f7751bd703a9889b0a591b8cd"}
           ],
           "slots": [
             {"scene": "scn_01K742SGC4B9D00000000000C4", "pattern": "pat_01K742SGB8B9D00000000000B8", "loop": {"start": 0, "end": 3840}}

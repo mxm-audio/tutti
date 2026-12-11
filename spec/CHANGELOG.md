@@ -9,6 +9,12 @@ declared.
 The first version: the folder, the document, identity, time, the model, extensions and
 versioning, robustness, conformance.
 
+- 2026-12-11: a note's `modulations` (6.7) reach any parameter of its track, the channel's and
+  the sends included: per note where the instrument can take it, otherwise as one value the
+  latest note sets, held through its release; a note with `audio` may carry them. A curve's
+  points gain `curvature`, a bend of a `linear` segment (the master's points too), and `spread`,
+  a value drawn anew each time the note plays (newDAWn's owner, 2026-12-11; conformance
+  `note-modulations` extended).
 - 2026-12-10: a note's `modulations` (6.7): per-note parameter modulation, each entry a promoted
   name or a device's parameter and a curve of plain offsets for that note alone, at most one a
   parameter as it resolves; a parameter it can't reach modulates nothing (newDAWn's owner: "Every

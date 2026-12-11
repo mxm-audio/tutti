@@ -948,6 +948,7 @@ fn check_event(r: &mut Report, p: &str, e: &Event, promoted: &HashSet<&str>, doc
                                 format!("not within {lo} and {hi}"),
                             );
                         }
+                        check_shape(r, &format!("{xp}/{i}"), pt);
                     }
                 }
             }
@@ -1059,14 +1060,7 @@ fn check_modulations(
             }
             (None, Some(target)) => {
                 check_target(r, &format!("{mp}/target"), target, device_ids, ids);
-                let resolved = automation::resolve(target);
-                if !matches!(resolved, Some(automation::Resolved::Device { .. })) {
-                    r.warn(
-                        &format!("{mp}/target"),
-                        "not a device's parameter: a note modulates its instrument's alone; kept, ignored",
-                    );
-                }
-                resolved
+                automation::resolve(target)
             }
             _ => {
                 r.error(&mp, "exactly one of param and target");
@@ -1081,6 +1075,7 @@ fn check_modulations(
             if !pt.value.is_finite() {
                 r.error(&format!("{mp}/points/{j}/value"), "not a finite number");
             }
+            check_shape(r, &format!("{mp}/points/{j}"), pt);
         }
     }
 }
@@ -1410,6 +1405,24 @@ fn check_points(r: &mut Report, p: &str, points: &[Point], (lo, hi): (f64, f64))
                 format!("{name:?} is not a curve this version knows; linear"),
             );
         }
+        check_shape(r, &format!("{p}/{i}"), pt);
+        if pt.spread != 0.0 {
+            r.warn(
+                &format!("{p}/{i}/spread"),
+                "a spread is a note's curves' alone; kept, ignored",
+            );
+        }
+    }
+}
+
+/// A point's bend and spread (spec 6.7): `curvature` within −1 and 1, `spread` finite and not
+/// negative.
+fn check_shape(r: &mut Report, p: &str, pt: &Point) {
+    if !(-1.0..=1.0).contains(&pt.curvature) {
+        r.error(&format!("{p}/curvature"), "not within -1 and 1");
+    }
+    if !(pt.spread.is_finite() && pt.spread >= 0.0) {
+        r.error(&format!("{p}/spread"), "not a finite number 0 or above");
     }
 }
 
@@ -1693,9 +1706,9 @@ mod tests {
         assert_eq!(errors(&d), ["/tracks/0/devices/0/state/kind"]);
     }
 
-    /// A note's modulations (6.7): one of `param` and `target`, a parameter at most once a note as
-    /// it resolves (a promoted name and its device's parameter are one), offsets finite and in
-    /// order; a channel target and a name the track doesn't promote warned, kept.
+    /// A note's modulations (6.7): one of `param` and `target`, any parameter of the track, at
+    /// most once a note as it resolves (a promoted name and its device's parameter are one),
+    /// offsets finite and in order; a name the track doesn't promote warned, kept.
     #[test]
     fn a_notes_modulations_name_each_parameter_once_as_it_resolves() {
         let notes = |modulations: &str| {
@@ -1745,7 +1758,22 @@ mod tests {
         assert!(r.is_valid(), "{:?}", r.issues);
         let warned = |pointer: &str| r.warnings().any(|w| w.pointer == pointer);
         assert!(warned(&format!("{p}/0/param")));
-        assert!(warned(&format!("{p}/1/target")));
+        // Any parameter of the track: the channel's and a send's too.
+        assert!(!warned(&format!("{p}/1/target")));
+        // A point's bend within -1 and 1, its spread not negative.
+        let shaped = notes(
+            r#"{"target": {"channel": "pan"}, "points": [
+                 {"at": 0, "value": 0, "curvature": -1, "spread": 0.2},
+                 {"at": 240, "value": 0.5, "curvature": 1.5},
+                 {"at": 480, "value": 1, "spread": -0.1}]}"#,
+        );
+        assert_eq!(
+            errors(&shaped),
+            [
+                format!("{p}/0/points/1/curvature"),
+                format!("{p}/0/points/2/spread"),
+            ]
+        );
     }
 
     #[test]

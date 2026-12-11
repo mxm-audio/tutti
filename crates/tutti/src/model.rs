@@ -1340,8 +1340,9 @@ pub struct Expressions {
     pub unknown: Unknown,
 }
 
-/// A note's own modulation of a parameter of its instrument (spec 6.7): the parameter, named as a
-/// `param` event names it, and a curve of plain offsets added to it for this note alone.
+/// A note's own modulation of a parameter of its track (spec 6.7): the parameter, named as a
+/// `param` event names it, and a curve of plain offsets added to it while the note plays, per note
+/// where the instrument can take it, else as one value the latest note sets.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Modulation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1373,15 +1374,35 @@ impl Modulation {
     }
 }
 
-/// A point of a value curve (spec 6.3, 6.7).
+/// A point of a value curve (spec 6.3, 6.7): `curvature` bends a `linear` segment from it (−1 to
+/// 1, 0 straight), `spread` lets a note's curve land anywhere within `value ± spread` each time
+/// the note plays (0 or more; a note's curves alone).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Point {
     pub at: Ticks,
     pub value: f64,
     #[serde(default = "linear", skip_serializing_if = "Curve::is_linear")]
     pub curve: Curve,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub curvature: f64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub spread: f64,
     #[serde(flatten)]
     pub unknown: Unknown,
+}
+
+impl Point {
+    /// A point with no curvature, spread or unknown keys.
+    pub fn new(at: Ticks, value: f64, curve: Curve) -> Self {
+        Self {
+            at,
+            value,
+            curve,
+            curvature: 0.0,
+            spread: 0.0,
+            unknown: Unknown::new(),
+        }
+    }
 }
 
 /// Frames of a file placed in a pattern (spec 5.5, 6.7).

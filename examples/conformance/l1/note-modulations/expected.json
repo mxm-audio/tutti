@@ -1,5 +1,5 @@
 {
-  "what": "A note's own modulation of its instrument's parameters (6.7). Three notes at once on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. The offset each note's own voice is given at these ticks, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. The plugin is fictitious: a host checks its own evaluation against these.",
+  "what": "A note's own modulation of its track's parameters (6.7). Notes on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. If the instrument modulates them per note, each of those notes' own voice is given the offsets in `notes`, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. C5 (72) and D5 (74) modulate the track's channel gain, one value for the track: C5 from the start down 0.5 over the first second on a line bent by curvature 0.5; D5, starting at the second second, is then the latest note and leads with -0.25, drawn anew each time it plays within 0.1 of that (`within`). `shared` gives the gain's offset and the note leading it. The track Voice's audio note offsets that track's pan by -0.5 while it plays (`voice`). The plugin is fictitious: a host checks its own evaluation against these.",
   "rate": 48000,
   "notes": [
     {
@@ -88,5 +88,69 @@
       "pitch": 67,
       "modulations": []
     }
-  ]
+  ],
+  "shared": {
+    "target": {
+      "channel": "gain"
+    },
+    "times": [
+      {
+        "tick": 0,
+        "seconds": 0.0,
+        "sample_48000": 0,
+        "leading": "evt_01K742SGJ6B9D00000000000J6",
+        "offset": 0.0
+      },
+      {
+        "tick": 480,
+        "seconds": 0.25,
+        "sample_48000": 12000,
+        "leading": "evt_01K742SGJ6B9D00000000000J6",
+        "offset": -0.029262996925582783
+      },
+      {
+        "tick": 960,
+        "seconds": 0.5,
+        "sample_48000": 24000,
+        "leading": "evt_01K742SGJ6B9D00000000000J6",
+        "offset": -0.09121276190317817
+      },
+      {
+        "tick": 1920,
+        "seconds": 1.0,
+        "sample_48000": 48000,
+        "leading": "evt_01K742SGJ7B9D00000000000J7",
+        "offset": -0.25,
+        "within": 0.1
+      },
+      {
+        "tick": 2880,
+        "seconds": 1.5,
+        "sample_48000": 72000,
+        "leading": "evt_01K742SGJ7B9D00000000000J7",
+        "offset": -0.25,
+        "within": 0.1
+      }
+    ]
+  },
+  "voice": {
+    "note": "evt_01K742SGJBB9D00000000000JB",
+    "target": {
+      "channel": "pan"
+    },
+    "times": [
+      {
+        "tick": 0,
+        "seconds": 0.0,
+        "sample_48000": 0,
+        "offset": -0.5
+      },
+      {
+        "tick": 960,
+        "seconds": 0.5,
+        "sample_48000": 24000,
+        "offset": -0.5
+      }
+    ]
+  }
 }

@@ -9,6 +9,9 @@
     "version": "1.0",
     "url": "https://github.com/mxm-audio/tutti"
   },
+  "files": [
+    {"path": "audio/Tone-440.wav", "sha256": "4d8fee3763b03cd83a063d6ab37407efc3595635ec7ac4d1ca6744f820a8af83", "bytes": 176444}
+  ],
   "dependencies": [
     {"id": "clap:org.example.parameter-probe", "kind": "plugin", "name": "Parameter probe", "vendor": "Example", "version": "1.0.0", "url": "https://example.org/parameter-probe", "formats": ["clap"]}
   ],
@@ -43,18 +46,37 @@
       ],
       "patterns": [
         {
-          "id": "pat_01K742SGJ6B9D00000000000J6",
+          "id": "pat_01K742SGJ8B9D00000000000J8",
           "name": "Voices",
           "length": 3840,
           "events": [
             {"type": "note", "id": "evt_01K742SGJ3B9D00000000000J3", "at": 0, "length": 3840, "pitch": 60, "velocity": 0.8, "modulations": [{"param": "amount", "points": [{"at": 0, "value": 0}, {"at": 1920, "value": 0.25, "curve": "hold"}]}]},
             {"type": "note", "id": "evt_01K742SGJ4B9D00000000000J4", "at": 0, "length": 3840, "pitch": 64, "velocity": 0.8, "modulations": [{"target": {"device": "dev_01K742SGJ2B9D00000000000J2", "param": "2"}, "points": [{"at": 0, "value": -500, "curve": "hold"}, {"at": 960, "value": -500}, {"at": 3840, "value": 0, "curve": "hold"}]}]},
-            {"type": "note", "id": "evt_01K742SGJ5B9D00000000000J5", "at": 0, "length": 3840, "pitch": 67, "velocity": 0.8}
+            {"type": "note", "id": "evt_01K742SGJ5B9D00000000000J5", "at": 0, "length": 3840, "pitch": 67, "velocity": 0.8},
+            {"type": "note", "id": "evt_01K742SGJ6B9D00000000000J6", "at": 0, "length": 3840, "pitch": 72, "velocity": 0.8, "modulations": [{"target": {"channel": "gain"}, "points": [{"at": 0, "value": 0, "curvature": 0.5}, {"at": 1920, "value": -0.5, "curve": "hold"}]}]},
+            {"type": "note", "id": "evt_01K742SGJ7B9D00000000000J7", "at": 1920, "length": 1920, "pitch": 74, "velocity": 0.8, "modulations": [{"target": {"channel": "gain"}, "points": [{"at": 0, "value": -0.25, "curve": "hold", "spread": 0.1}]}]}
           ]
         }
       ],
       "parts": [
-        {"id": "prt_01K742SGJ7B9D00000000000J7", "pattern": "pat_01K742SGJ6B9D00000000000J6", "at": 0, "length": 3840}
+        {"id": "prt_01K742SGJ9B9D00000000000J9", "pattern": "pat_01K742SGJ8B9D00000000000J8", "at": 0, "length": 3840}
+      ]
+    },
+    {
+      "id": "trk_01K742SGJAB9D00000000000JA",
+      "name": "Voice",
+      "patterns": [
+        {
+          "id": "pat_01K742SGJCB9D00000000000JC",
+          "name": "Voice",
+          "length": 1920,
+          "events": [
+            {"type": "note", "id": "evt_01K742SGJBB9D00000000000JB", "at": 0, "length": 1920, "pitch": 60, "velocity": 1, "modulations": [{"target": {"channel": "pan"}, "points": [{"at": 0, "value": -0.5, "curve": "hold"}]}], "audio": {"file": "audio/Tone-440.wav", "sha256": "4d8fee3763b03cd83a063d6ab37407efc3595635ec7ac4d1ca6744f820a8af83", "sample_rate": 44100, "channels": 1, "frames": 88200, "from": 0, "to": 88200, "map": [{"frame": 0, "tick": 0}], "bpm": null}}
+          ]
+        }
+      ],
+      "parts": [
+        {"id": "prt_01K742SGJDB9D00000000000JD", "pattern": "pat_01K742SGJCB9D00000000000JC", "at": 0, "length": 1920}
       ]
     }
   ]

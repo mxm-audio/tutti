@@ -784,25 +784,10 @@ fn every_feature(ids: &mut Ids) -> Project {
     if let Some(Event::Note(n)) = bass.patterns[0].events.first_mut() {
         n.expressions = Some(Expressions {
             pitch: vec![
-                Point {
-                    at: 0,
-                    value: -0.5,
-                    curve: Curve::Linear,
-                    unknown: Unknown::new(),
-                },
-                Point {
-                    at: 240,
-                    value: 0.0,
-                    curve: Curve::Hold,
-                    unknown: Unknown::new(),
-                },
+                Point::new(0, -0.5, Curve::Linear),
+                Point::new(240, 0.0, Curve::Hold),
             ],
-            pressure: vec![Point {
-                at: 0,
-                value: 0.6,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            }],
+            pressure: vec![Point::new(0, 0.6, Curve::Hold)],
             ..Expressions::default()
         });
     }
@@ -868,23 +853,17 @@ fn every_feature(ids: &mut Ids) -> Project {
     if let Some(Event::Note(n)) = bass.patterns[0].events.first_mut() {
         n.release = 0.6;
         if let Some(x) = &mut n.expressions {
-            x.timbre.push(Point {
-                at: 0,
-                value: 0.3,
-                curve: Curve::Hold,
-                unknown: Unknown::new(),
-            });
-            x.volume.push(Point {
-                at: 0,
-                value: 0.9,
-                curve: Curve::Linear,
-                unknown: Unknown::new(),
-            });
+            x.timbre.push(Point::new(0, 0.3, Curve::Hold));
+            x.volume.push(Point::new(0, 0.9, Curve::Linear));
         }
-        // Its own modulation of the synth's cutoff: 400 Hz up at its start, back over an eighth.
+        // Its own modulation of the synth's cutoff: 400 Hz up at its start, give or take 50,
+        // back over an eighth on a bent line.
+        let mut start = point(0, 400.0, Curve::Linear);
+        start.curvature = -0.5;
+        start.spread = 50.0;
         n.modulations = vec![Modulation::named(
             "cutoff",
-            vec![point(0, 400.0, Curve::Linear), point(240, 0.0, Curve::Hold)],
+            vec![start, point(240, 0.0, Curve::Hold)],
         )];
     }
     let mut folder = Track::new(ids.next("trk"), "Rhythm");
@@ -1776,12 +1755,7 @@ fn curve_value(points: &[Point], tick: f64) -> f64 {
 }
 
 fn point(at: i64, value: f64, curve: Curve) -> Point {
-    Point {
-        at,
-        value,
-        curve,
-        unknown: Unknown::new(),
-    }
+    Point::new(at, value, curve)
 }
 
 fn channel_target(channel: &str, to: Option<Id>) -> Target {
@@ -2255,9 +2229,10 @@ fn automation(ids: &mut Ids) -> Fixture {
     }
 }
 
-/// note-modulations: three notes at once on an instrument of a fictitious plugin, one modulating a
-/// promoted parameter, one a device's parameter by its id, one neither: what each note's own voice
-/// is given.
+/// note-modulations: notes on an instrument of a fictitious plugin, one modulating a promoted
+/// parameter, one a device's parameter by its id, one neither: what each note's own voice is
+/// given; two leading the channel's gain in turn, one value for the track; an audio note
+/// offsetting its own track's pan.
 fn note_modulations(ids: &mut Ids) -> Fixture {
     let mut p = Project::new(generator());
     let map = time::TempoMap::new(960, &p.document.tempo);
@@ -2294,6 +2269,32 @@ fn note_modulations(ids: &mut Ids) -> Fixture {
         n.modulations = vec![Modulation::device(probe_id.clone(), "2", dip.clone())];
     }
     let plain = note(ids, 0, length, 67, 0.8);
+    // The channel's gain, one value for the track: C5 (72) from the start, down 0.5 over the
+    // first second on a bent line; D5 (74) from the second second, the latest note, takes it
+    // over: -0.25, spread 0.1.
+    let mut bent_start = point(0, 0.0, Curve::Linear);
+    bent_start.curvature = 0.5;
+    let bent = vec![bent_start, point(SECOND, -0.5, Curve::Hold)];
+    let mut spread_point = point(0, -0.25, Curve::Hold);
+    spread_point.spread = 0.1;
+    let spread = vec![spread_point];
+    let gain = channel_target("gain", None);
+    let mut first = note(ids, 0, length, 72, 0.8);
+    if let Event::Note(n) = &mut first {
+        n.modulations = vec![Modulation {
+            target: Some(gain.clone()),
+            points: bent.clone(),
+            ..Modulation::default()
+        }];
+    }
+    let mut latest = note(ids, SECOND, SECOND, 74, 0.8);
+    if let Event::Note(n) = &mut latest {
+        n.modulations = vec![Modulation {
+            target: Some(gain.clone()),
+            points: spread.clone(),
+            ..Modulation::default()
+        }];
+    }
     let ticks = [0i64, SECOND / 4, SECOND / 2, SECOND, 3 * SECOND / 2];
     let rows = |points: &[Point]| -> Vec<Value> {
         ticks
@@ -2311,11 +2312,61 @@ fn note_modulations(ids: &mut Ids) -> Fixture {
         json!({"note": dipped.id(), "pitch": 64, "target": {"device": probe_id.as_str(), "param": "2"}, "times": rows(&dip)}),
         json!({"note": plain.id(), "pitch": 67, "modulations": []}),
     ];
-    let pat = pattern(ids, "Voices", length, vec![swelled, dipped, plain]);
+    let shared = ticks
+        .iter()
+        .map(|&tick| {
+            let (by, points, start) = if tick < SECOND {
+                (first.id(), &bent, 0)
+            } else {
+                (latest.id(), &spread, SECOND)
+            };
+            let offset = curve_value(points, (tick - start) as f64);
+            let row = json!({"leading": by, "offset": offset});
+            let row = if points[0].spread > 0.0 {
+                join(row, json!({"within": points[0].spread}))
+            } else {
+                row
+            };
+            join(when(&map, tick as f64), row)
+        })
+        .collect::<Vec<_>>();
+    let pat = pattern(
+        ids,
+        "Voices",
+        length,
+        vec![swelled, dipped, plain, first, latest],
+    );
     let pat_id = pat.id.clone();
     track.patterns.push(pat);
     track.parts.push(part(ids, &pat_id, 0, length));
     p.document.tracks.push(track);
+    // An audio note offsets its own track's pan: left 0.5 for its whole length.
+    let (tone, frames) = sine(440.0, 2.0, 0.5, RATE);
+    let hash = p.add_file("audio/Tone-440.wav", wav(1, RATE, &tone));
+    let piece = audio_piece("audio/Tone-440.wav", &hash, frames, None);
+    let mut voice = tone_track(ids, "Voice", 0, 1, &piece);
+    let leftward = vec![point(0, -0.5, Curve::Hold)];
+    let voice_note = match voice.patterns[0].events.first_mut() {
+        Some(Event::Note(n)) => {
+            n.modulations = vec![Modulation {
+                target: Some(channel_target("pan", None)),
+                points: leftward.clone(),
+                ..Modulation::default()
+            }];
+            n.id.clone()
+        }
+        _ => unreachable!("tone_track makes one note"),
+    };
+    let voice_rows = [0i64, SECOND / 2]
+        .iter()
+        .map(|&tick| {
+            join(
+                when(&map, tick as f64),
+                json!({"offset": curve_value(&leftward, tick as f64)}),
+            )
+        })
+        .collect::<Vec<_>>();
+    p.document.tracks.push(voice);
     p.document.dependencies.push(example_dependency(
         PROBE,
         "Parameter probe",
@@ -2325,9 +2376,11 @@ fn note_modulations(ids: &mut Ids) -> Fixture {
         name: "note-modulations",
         project: p,
         expected: json!({
-            "what": "A note's own modulation of its instrument's parameters (6.7). Three notes at once on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. The offset each note's own voice is given at these ticks, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. The plugin is fictitious: a host checks its own evaluation against these.",
+            "what": "A note's own modulation of its track's parameters (6.7). Notes on an instrument of a fictitious plugin: C4 (60) modulates the promoted `amount`, up 0.25 over the first second and held; E4 (64) modulates the device's parameter 2 by its id, down 500 Hz, held for half a second, then a line back to 0 at its end; G4 (67) modulates nothing. If the instrument modulates them per note, each of those notes' own voice is given the offsets in `notes`, a plain value added to the parameter for that note alone (a CLAP host's polyphonic modulation amount), the parameter's own value and the other notes' voices untouched. C5 (72) and D5 (74) modulate the track's channel gain, one value for the track: C5 from the start down 0.5 over the first second on a line bent by curvature 0.5; D5, starting at the second second, is then the latest note and leads with -0.25, drawn anew each time it plays within 0.1 of that (`within`). `shared` gives the gain's offset and the note leading it. The track Voice's audio note offsets that track's pan by -0.5 while it plays (`voice`). The plugin is fictitious: a host checks its own evaluation against these.",
             "rate": 48000,
             "notes": notes,
+            "shared": {"target": {"channel": "gain"}, "times": shared},
+            "voice": {"note": voice_note.as_str(), "target": {"channel": "pan"}, "times": voice_rows},
         }),
     }
 }

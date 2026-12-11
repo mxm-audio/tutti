@@ -118,11 +118,12 @@ fn segment_seconds(ppq: f64, a: i64, bpm_a: f64, curve: &Curve, b: i64, bpm_b: f
     }
 }
 
-/// A value curve's value at a tick (spec 6.8): a point's value at its `at`; after a `hold` point
-/// its value until the next, after a `linear` one (or a curve this version doesn't know) the
-/// straight line in ticks to the next; the first point's value before it and the last's after
-/// it. `None` when there are no points: the curve sets nothing. The points are taken as given,
-/// strictly increasing in `at`, which `validate` checks.
+/// A value curve's value at a tick (spec 6.3, 6.7): a point's value at its `at`; after a `hold`
+/// point its value until the next, after a `linear` one (or a curve this version doesn't know) the
+/// line in ticks to the next, bent by the point's `curvature` ([`bend`]); the first point's value
+/// before it and the last's after it. `None` when there are no points: the curve sets nothing. The
+/// points are taken as given, strictly increasing in `at`, which `validate` checks; a point's
+/// `spread` is the player's to draw, not this function's.
 pub fn curve_value(points: &[Point], tick: f64) -> Option<f64> {
     let first = points.first()?;
     let after = points.partition_point(|p| p.at as f64 <= tick);
@@ -132,10 +133,23 @@ pub fn curve_value(points: &[Point], tick: f64) -> Option<f64> {
     let p = &points[after - 1];
     Some(match (p.curve.effective(), points.get(after)) {
         (Curve::Linear, Some(next)) => {
-            p.value + (next.value - p.value) * (tick - p.at as f64) / (next.at - p.at) as f64
+            let t = (tick - p.at as f64) / (next.at - p.at) as f64;
+            p.value + (next.value - p.value) * bend(t, p.curvature)
         }
         _ => p.value,
     })
+}
+
+/// How far along a bent segment its value has come at `t`, 0 to 1 of the way (spec 6.7):
+/// `(e^(k·t) − 1) / (e^k − 1)` with `k = 6 · curvature`, `t` itself at curvature 0. A positive
+/// curvature starts slow and ends fast, a negative one the other way round.
+pub fn bend(t: f64, curvature: f64) -> f64 {
+    let k = 6.0 * curvature.clamp(-1.0, 1.0);
+    if k.abs() < 1e-9 {
+        t
+    } else {
+        (k * t).exp_m1() / k.exp_m1()
+    }
 }
 
 /// An audio piece's map and bpm, ready to place frames (spec 5.5).
@@ -228,12 +242,7 @@ mod tests {
     use crate::model::Unknown;
 
     fn value(at: i64, value: f64, curve: Curve) -> Point {
-        Point {
-            at,
-            value,
-            curve,
-            unknown: Unknown::new(),
-        }
+        Point::new(at, value, curve)
     }
 
     #[test]
@@ -264,6 +273,28 @@ mod tests {
         assert_eq!(curve_value(&other, 25.0), Some(0.25));
         // No points: nothing set.
         assert_eq!(curve_value(&[], 0.0), None);
+    }
+
+    #[test]
+    fn a_bent_segment_keeps_its_ends_and_bows_between() {
+        // The spec's worked example (6.7): 0 to 1 over 960 ticks at curvature 0.5, k = 3.
+        let mut start = value(0, 0.0, Curve::Linear);
+        start.curvature = 0.5;
+        let points = [start, value(960, 1.0, Curve::Hold)];
+        assert_eq!(curve_value(&points, 0.0), Some(0.0));
+        let half = curve_value(&points, 480.0).unwrap();
+        assert!((half - 0.182_425_5).abs() < 1e-6, "{half}");
+        assert_eq!(curve_value(&points, 960.0), Some(1.0));
+        // The other way round, the mirror image; straight at 0.
+        assert!((bend(0.5, -0.5) - (1.0 - 0.182_425_5)).abs() < 1e-6);
+        assert_eq!(bend(0.25, 0.0), 0.25);
+        // A held segment ignores it.
+        let mut held = value(0, 0.0, Curve::Hold);
+        held.curvature = 1.0;
+        assert_eq!(
+            curve_value(&[held, value(960, 1.0, Curve::Hold)], 480.0),
+            Some(0.0)
+        );
     }
 
     fn point(at: i64, bpm: f64, curve: Curve) -> TempoPoint {

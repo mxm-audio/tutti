@@ -435,11 +435,11 @@
     "modulation": {
       "type": "object",
       "required": ["points"],
-      "description": "A note's own modulation of a parameter of its instrument (spec 6.7): the parameter as a param event names it, and plain offsets added to it for this note alone, at relative to the note's start.",
+      "description": "A note's own modulation of a parameter of its track (spec 6.7): the parameter as a param event names it, and plain offsets added to it while the note plays, per note where the instrument can take it, else as one value the latest note sets; at relative to the note's start.",
       "oneOf": [ { "required": ["param"] }, { "required": ["target"] } ],
       "properties": {
         "param": { "type": "string", "minLength": 1, "description": "A promoted parameter's name on the track." },
-        "target": { "$ref": "#/$defs/target", "description": "A device's parameter, {device, param}." },
+        "target": { "$ref": "#/$defs/target", "description": "A device's parameter, the channel's gain, pan or mute, or a send." },
         "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "description": "Plain offsets, any sign; never normalized." }
       }
     },
@@ -449,7 +449,9 @@
       "properties": {
         "at": { "$ref": "#/$defs/ticks" },
         "value": { "type": "number" },
-        "curve": { "$ref": "#/$defs/curve", "default": "linear" }
+        "curve": { "$ref": "#/$defs/curve", "default": "linear" },
+        "curvature": { "type": "number", "minimum": -1, "maximum": 1, "default": 0, "description": "Bends a linear segment to the next point (spec 6.7)." },
+        "spread": { "type": "number", "minimum": 0, "default": 0, "description": "A note's curves: the value is drawn anew within value ± spread each time the note plays (spec 6.7)." }
       }
     },
     "audio_piece": {

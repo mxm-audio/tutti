@@ -108,7 +108,7 @@ fixture is made (a sine, a click, noise), never taken from anywhere.
 | 1 | `sends` | A send to a return, pre- and post-fader, its RMS. |
 | 1 | `warps` | A three-point map against the same material unwarped. |
 | 1 | `expressions` | A per-note pitch curve heard as pitch. |
-| 1 | `note-modulations` | Three notes at once on an instrument of a fictitious plugin: one modulating a promoted parameter, one a device's parameter directly, one neither; the offset each note's own voice is given at these ticks. |
+| 1 | `note-modulations` | Notes on an instrument of a fictitious plugin: one modulating a promoted parameter, one a device's parameter directly, one neither, and the offset each note's own voice is given at these ticks; two notes leading the channel's gain in turn, one value for the track, on a bent line and with a spread; an audio note offsetting its own track's pan. |
 | 1 | `missing-plugin` | A device of a fictitious plugin with a state, a snapshot and a render: opens, plays the render, keeps the state file, writes edits to `overrides` only. |
 | 1 | `plugin` | A tiny reference CLAP (a sine with one parameter and a state) in `fixtures/clap/`, built with the first Level 1 claimant. |
 | 1 | `return-solo` | A return soloed plays what is sent to it, not its senders' outputs; a post-fader send taps after the pan, a pre-fader one before the mute. |
