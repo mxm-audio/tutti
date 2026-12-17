@@ -1431,6 +1431,10 @@ pub struct AudioPiece {
     pub fade_out: Option<Fade>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub reverse: bool,
+    /// How many times as fast as recorded the file plays, its pitch following (spec 5.5): 1 as
+    /// recorded, 2 an octave up.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub speed: f64,
     #[serde(default, skip_serializing_if = "Extensions::is_empty")]
     pub extensions: Extensions,
     #[serde(flatten)]

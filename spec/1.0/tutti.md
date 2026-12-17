@@ -331,7 +331,8 @@ the map's inverse.
 With `q` the map's slope (ticks per frame) where a piece plays and `B(t)` the project's bpm there
 (5.2), the piece advances `ppq · B(t) / (60 · q)` source frames per output second; outside the
 points that is `B(t) · rate / bpm` frames per second, or `B(t) / bpm` source frames per output
-frame when the rates are equal. The pitch is kept: a reader stretches, it does not resample.
+frame when the rates are equal. The pitch is kept: a reader stretches, it does not resample,
+but by the piece's `speed` (below).
 
 **Worked example.** A two-bar loop recorded at 95 bpm, 222 821 frames at 44 100 Hz, placed with
 `map: [{frame: 0, tick: 0}]` and `bpm: 95` in a project at `ppq` 960: `q = 960 · 95 / (60 ·
@@ -343,7 +344,22 @@ between the points the material follows them, and beyond them it runs at `bpm`.
 
 `bpm: null` (allowed with exactly one point) means **unwarped**: the piece's start follows the
 grid (its tick), and its content plays at 1×, `rate` source frames per output second, whatever
-the tempo does.
+the tempo does (at its `speed`, `rate · speed`).
+
+**Speed.** A piece's `speed` (6.7), 1 unless it says otherwise, plays its file `speed` times as
+fast as recorded, its pitch following, as a record played fast or a sampler's tune does: a reader
+resamples the file by `speed`, so `2^(n/12)` raises it `n` semitones. The map and `bpm` place the
+piece as above and are not changed by it: the piece keeps its place and its length in ticks, and
+the stretch makes up the rest. It advances the same `B(t) · rate / bpm` source frames per output
+second, of which `speed` is the resampling and `B(t) / (bpm · speed)` the stretch, so it plays
+without a stretch where the project's tempo is `bpm · speed`. A reader that doesn't know `speed`
+plays the piece in its place at its own pitch.
+
+**Worked example.** The loop above at `speed` `2^(3/12)` ≈ 1.189207 still runs from tick 0 to
+tick 7 680. In a project at 95 · 1.189207 ≈ 112.98 bpm it plays as a record does 1.189207 times
+as fast, three semitones higher, no stretch: its 5.053 s of material last 4.249 s, eight beats
+at that tempo. At 95 bpm it is three semitones higher and still lasts 5.053 s: the 4.249 s it
+resamples to, stretched by 1.189207.
 
 ## 6. The model
 
@@ -562,6 +578,7 @@ The audio piece:
 | `fade_in` | object or null | no | `null` | `{length (ticks), outside (ticks, default 0), shape}`: a fade whose first `outside` ticks lie before the piece's start, in the file beyond `from` (a handle), so two pieces butted at a cut crossfade. `shape`: `linear`, `equal_power`, `s_curve`; fallback `linear`. |
 | `fade_out` | object or null | no | `null` | Likewise at the end. |
 | `reverse` | boolean | no | `false` | Plays the file backwards: `from`, `to` and the map's frames then count the file reversed, frame `k` being the file's `frames − 1 − k`. |
+| `speed` | number 1/16 to 16 | no | `1.0` | Plays the file `speed` times as fast as recorded, its pitch following, the piece kept in its place (5.5): `2^(n/12)` raises it `n` semitones. Fallback: played at its own pitch, in its place. |
 | `extensions` | object | no | `{}` | |
 
 The file's facts (`sample_rate`, `channels`, `frames`, `sha256`) are written inline so a reader

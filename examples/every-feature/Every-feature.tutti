@@ -312,7 +312,7 @@
           "length": 23040,
           "events": [
             {"type": "note", "id": "evt_01K742SG48B9D0000000000048", "at": 7680, "length": 7680, "pitch": 60, "velocity": 0.9, "audio": {"file": "audio/Click-loop_95.wav", "sha256": "577b3812879b547705ccf885d90d3213f8104a1ad772dfdb09ddfef8e6086bfb", "sample_rate": 44100, "channels": 1, "frames": 222821, "from": 0, "to": 222821, "map": [{"frame": 0, "tick": 0}, {"frame": 111410, "tick": 4080}], "bpm": 95, "polarity": true, "channel_mode": "mono", "fade_out": {"length": 96, "outside": 48, "shape": "s_curve"}}},
-            {"type": "note", "id": "evt_01K742SG49B9D0000000000049", "at": 15360, "length": 960, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Pad-220.wav", "sha256": "1bb532bc8670e2f49644c119afa82f6197270d40c6245aa8958622aa09849593", "sample_rate": 44100, "channels": 1, "frames": 66150, "name": "Pad 220 Hz.wav", "from": 0, "to": 66150, "map": [{"frame": 0, "tick": 0}], "bpm": null, "channel_mode": "left", "reverse": true}}
+            {"type": "note", "id": "evt_01K742SG49B9D0000000000049", "at": 15360, "length": 960, "pitch": 60, "velocity": 1, "audio": {"file": "audio/Pad-220.wav", "sha256": "1bb532bc8670e2f49644c119afa82f6197270d40c6245aa8958622aa09849593", "sample_rate": 44100, "channels": 1, "frames": 66150, "name": "Pad 220 Hz.wav", "from": 0, "to": 66150, "map": [{"frame": 0, "tick": 0}], "bpm": null, "channel_mode": "left", "reverse": true, "speed": 0.8908987181403393}}
           ]
         }
       ],
@@ -321,7 +321,7 @@
         {"id": "prt_01K742SG4BB9D000000000004B", "pattern": "pat_01K742SG4AB9D000000000004A", "at": 7680, "length": 23040, "fade_in": {"length": 240, "shape": "equal_power"}, "fade_out": {"length": 480, "outside": 120}}
       ],
       "renders": [
-        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "76510f268dbd3019374ccb0428a8bcf441acac6a3f1662e05d1ad79b6589fa43"}
+        {"file": "renders/Loop_000.wav", "sha256": "9c8a6c38587696856a043c04ae7d81265213921cac089bb66c4742785371c9ba", "sample_rate": 8000, "channels": 1, "frames": 44138, "devices": [], "from": 0, "to": 7680, "fingerprint": "1864c362569105de1a0540a2b7df627e8ff754c569a08df378f9be7de50154ba"}
       ]
     },
     {

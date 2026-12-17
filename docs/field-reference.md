@@ -432,6 +432,7 @@ Frames of a file placed in a pattern (spec 5.5, 6.7).
 | `fade_in` | null or `fade` |  | `null` |  |
 | `fade_out` | null or `fade` |  | `null` |  |
 | `reverse` | boolean |  | `false` |  |
+| `speed` | number, ≥ 0.0625, ≤ 16 |  | `1` | How many times as fast as recorded the file plays, its pitch following (5.5): 2^(n/12) raises it n semitones. |
 | `extensions` | `extensions` |  |  |  |
 
 ## `map_point`

@@ -475,6 +475,7 @@
         "fade_in": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/fade" } ], "default": null },
         "fade_out": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/fade" } ], "default": null },
         "reverse": { "type": "boolean", "default": false },
+        "speed": { "type": "number", "minimum": 0.0625, "maximum": 16, "default": 1, "description": "How many times as fast as recorded the file plays, its pitch following (5.5): 2^(n/12) raises it n semitones." },
         "extensions": { "$ref": "#/$defs/extensions" }
       }
     },

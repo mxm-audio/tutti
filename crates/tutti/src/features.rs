@@ -103,6 +103,9 @@ pub fn features(doc: &Document) -> Vec<Feature> {
                             if a.map.len() > 1 {
                                 add(feature("warps", 1));
                             }
+                            if a.speed != 1.0 {
+                                add(feature("audio speed", 1));
+                            }
                         }
                     }
                     Event::Chord(_) => add(feature("chords", 0)),

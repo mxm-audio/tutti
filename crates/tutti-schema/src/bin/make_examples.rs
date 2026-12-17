@@ -452,6 +452,7 @@ fn audio_piece(reference: &str, hash: &str, frames: u64, bpm: Option<f64>) -> Au
         fade_in: None,
         fade_out: None,
         reverse: false,
+        speed: 1.0,
         extensions: Extensions::new(),
         unknown: Unknown::new(),
     }
@@ -1011,6 +1012,8 @@ fn every_feature(ids: &mut Ids) -> Project {
     unwarped.reverse = true;
     unwarped.channel_mode = "left".to_owned();
     unwarped.name = Some("Pad 220 Hz.wav".to_owned());
+    // Two semitones down, as a record played slow (5.5).
+    unwarped.speed = 2f64.powf(-2.0 / 12.0);
     let mut n1 = note(ids, 2 * bar, 2 * bar, 60, 0.9);
     if let Event::Note(x) = &mut n1 {
         x.audio = Some(warped);
@@ -1432,6 +1435,7 @@ fn hostile(ids: &mut Ids) -> Vec<Hostile> {
         fade_in: None,
         fade_out: None,
         reverse: false,
+        speed: 1.0,
         extensions: Extensions::new(),
         unknown: Unknown::new(),
     };

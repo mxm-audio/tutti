@@ -995,6 +995,14 @@ fn the_schemas_bounds_are_the_crates_constants() {
         defs["audio_piece"]["properties"]["channels"]["maximum"],
         validate::CHANNELS_MAX
     );
+    assert_eq!(
+        defs["audio_piece"]["properties"]["speed"]["minimum"],
+        validate::SPEED_MIN
+    );
+    assert_eq!(
+        defs["audio_piece"]["properties"]["speed"]["maximum"],
+        validate::SPEED_MAX
+    );
     for def in ["render", "pattern_render"] {
         assert_eq!(
             defs[def]["properties"]["sample_rate"]["maximum"],

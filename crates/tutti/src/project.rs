@@ -1309,6 +1309,7 @@ mod tests {
             fade_in: None,
             fade_out: None,
             reverse: false,
+            speed: 1.0,
             extensions: Default::default(),
             unknown: Unknown::new(),
         }

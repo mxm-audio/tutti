@@ -61,6 +61,7 @@ fn track_with_piece(reference: &str, sha256: &str) -> Track {
             fade_in: None,
             fade_out: None,
             reverse: false,
+            speed: 1.0,
             extensions: Default::default(),
             unknown: Unknown::new(),
         }),

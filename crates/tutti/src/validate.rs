@@ -81,6 +81,9 @@ impl Report {
 pub const PPQ_MAX: u32 = 1 << 20;
 pub const BPM_MAX: f64 = 1000.0;
 pub const GAIN_MAX: f64 = 1000.0;
+/// An audio piece's `speed` (spec 5.5), from a sixteenth to sixteen times: four octaves each way.
+pub const SPEED_MIN: f64 = 1.0 / 16.0;
+pub const SPEED_MAX: f64 = 16.0;
 pub const NUMERATOR_MAX: u32 = 99;
 pub const DENOMINATOR_MAX: u32 = 128;
 pub const SAMPLE_RATE_MAX: u32 = 1 << 24;
@@ -1128,6 +1131,12 @@ fn check_audio(r: &mut Report, p: &str, a: &AudioPiece, doc: &Document) {
         None => {}
     }
     check_gain(r, &format!("{p}/gain"), a.gain);
+    if !(SPEED_MIN..=SPEED_MAX).contains(&a.speed) {
+        r.error(
+            &format!("{p}/speed"),
+            format!("not within {SPEED_MIN} and {SPEED_MAX}"),
+        );
+    }
     if !["as_recorded", "swap", "mono", "left", "right"].contains(&a.channel_mode.as_str()) {
         r.warn(
             &format!("{p}/channel_mode"),

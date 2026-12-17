@@ -9,6 +9,10 @@ declared.
 The first version: the folder, the document, identity, time, the model, extensions and
 versioning, robustness, conformance.
 
+- 2026-12-17: an audio piece's `speed` (5.5, 6.7): its file played that many times as fast as
+  recorded, its pitch following, a record played fast or a sampler's tune, the piece kept in its
+  place and length in ticks, the stretch making up the rest (newDAWn's owner: "we will need that
+  in newdawn anyways"). A Level 0 reader may play it at its own pitch, saying so.
 - 2026-12-11: a note's `modulations` (6.7) reach any parameter of its track, the channel's and
   the sends included: per note where the instrument can take it, otherwise as one value the
   latest note sets, held through its release; a note with `audio` may carry them. A curve's
